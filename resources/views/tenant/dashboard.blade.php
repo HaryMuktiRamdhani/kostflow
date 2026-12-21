@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dashboard Penyewa — KostFlow</title>
+
+    <link rel="preconnect" href="https://fonts.bunny.net">
+    <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800" rel="stylesheet" />
+
+    <script>
+        (function () {
+            const saved = localStorage.getItem('kostflow-theme');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (saved === 'dark' || (!saved && prefersDark)) {
+                document.documentElement.classList.add('dark');
+            }
+        })();
+    </script>
+
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @livewireStyles
+
+    <style>
+        body { font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; }
+        ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+        ::view-transition-old(root) { z-index: 1; }
+        ::view-transition-new(root) { z-index: 9999; }
+        [x-cloak] { display: none !important; }
+    </style>
+</head>
+<body class="bg-[#F6F7F9] text-zinc-900 antialiased transition-colors duration-300 dark:bg-[#0D1017] dark:text-zinc-100">
+
+<div
+    x-data="tenantDashboard()"
+    @keydown.escape.window="ticketModal = false"
+    class="min-h-screen"
+>
+    {{-- Navbar --}}
+    <header class="sticky top-0 z-40 border-b border-zinc-200/70 bg-white/80 backdrop-blur-xl dark:border-white/10 dark:bg-[#0D1017]/80">
+        <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+            <a href="{{ route('home') }}" class="flex items-center gap-2.5">
+                <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-sm font-extrabold text-white shadow-sm shadow-teal-600/30 dark:bg-teal-500 dark:text-zinc-950">K</span>
+                <span class="text-lg font-bold tracking-tight">KostFlow</span>
+            </a>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <a href="{{ route('home') }}" class="hidden rounded-xl px-3 py-2 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100 sm:inline-block dark:text-zinc-300 dark:hover:bg-white/10">
+                    Katalog Kost
+                </a>
+                <button
+                    type="button"
+                    @click="toggleTheme($event)"
+                    aria-label="Ganti tema"
+                    class="flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-200 bg-white transition hover:bg-zinc-100 active:scale-95 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
+                >
+                    <span x-show="!isDark">🌙</span>
+                    <span x-show="isDark" x-cloak>☀️</span>
+                </button>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="rounded-xl border border-zinc-200 px-3.5 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-100 dark:border-white/10 dark:text-zinc-200 dark:hover:bg-white/10">
+                        Keluar
+                    </button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <main class="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+        {{-- Greeting --}}
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">Halo, {{ $user->name }} 👋</h1>
+                <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Pantau kamar, tagihan sewa, dan laporan perbaikanmu di sini.</p>
+            </div>
+            @if ($activeLease && $activeLease->status === 'active')
+                <button
+                    type="button"
+                    @click="ticketModal = true"
+                    class="rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-700 active:scale-[0.98] dark:bg-teal-500 dark:text-zinc-950 dark:hover:bg-teal-400"
+                >
+                    + Lapor Kerusakan
+                </button>
+            @endif
+        </div>
+
+        {{-- Flash Messages --}}
+        @if (session('success'))
+            <div class="rounded-xl border border-emerald-500/30 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200">
+                {{ session('success') }}
+            </div>
+        @endif
+        @if (session('error'))
+            <div class="rounded-xl border border-rose-500/30 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800 dark:bg-rose-500/15 dark:text-rose-200">
+                {{ session('error') }}
+            </div>
+        @endif
+
+        @if (! $activeLease)
+            {{-- Empty State untuk User Baru --}}
+            <div class="rounded-2xl border border-dashed border-zinc-300 bg-white p-12 text-center dark:border-white/15 dark:bg-[#141923]">
+                <h2 class="text-lg font-bold">Belum ada kamar aktif</h2>
+                <p class="mx-auto mt-1 max-w-md text-sm text-zinc-500 dark:text-zinc-400">
+                    Jelajahi katalog kost yang tersedia dan pilih kamar yang paling cocok untukmu.
+                </p>
+                <a href="{{ route('home') }}" class="mt-5 inline-block rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-700 dark:bg-teal-500 dark:text-zinc-950">
+                    Lihat Katalog Kost →
+                </a>
+            </div>
+        @else
+            {{-- Kartu Fokus Sewa Aktif --}}
+            <section class="rounded-2xl border border-teal-500/25 bg-gradient-to-br from-teal-600 to-emerald-700 p-6 text-white shadow-lg shadow-teal-900/15 dark:from-teal-600/90 dark:to-zinc-900">
+                <div class="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide">
+                            <span class="h-1.5 w-1.5 rounded-full bg-emerald-300"></span>
+                            {{ $activeLease->status === 'active' ? 'Sewa Aktif' : 'Menunggu Pembayaran Booking' }}
+                        </span>
+                        <h2 class="mt-3 text-2xl font-extrabold tracking-tight">
+                            {{ $activeLease->room->property->name }} — Kamar {{ $activeLease->room->room_number }}
+                        </h2>
+                        <p class="mt-1 text-sm text-teal-100">
+                            {{ $activeLease->room->property->address }} · Lt. {{ $activeLease->room->floor }} ({{ $activeLease->room->size ?? '-' }})
+                        </p>
+                    </div>
+                    <div class="rounded-xl bg-white/15 px-4 py-3 text-right backdrop-blur-sm">
+                        <p class="text-[11px] font-medium text-teal-100">Sewa per bulan</p>
+                        <p class="text-xl font-extrabold tabular-nums">
+                            Rp {{ number_format($activeLease->monthly_rent, 0, ',', '.') }}
+                        </p>
+                        <p class="mt-0.5 text-[11px] text-teal-100">
+                            Deposit: Rp {{ number_format($activeLease->deposit_amount, 0, ',', '.') }}
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            {{-- Grid Tagihan & Tiket --}}
+            <div class="grid gap-6 lg:grid-cols-12">
+                {{-- Daftar Invoice --}}
+                <section class="lg:col-span-7">
+                    <div class="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#141923]">
+                        <h3 class="text-base font-bold">Tagihan Sewa</h3>
+                        <div class="mt-4 space-y-3">
+                            @forelse ($invoices as $inv)
+                                @php
+                                    $badge = match ($inv->status) {
+                                        'paid' => ['bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300', 'Lunas'],
+                                        'overdue' => ['bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300', 'Terlambat'],
+                                        'pending_verification' => ['bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300', 'Verifikasi'],
+                                        default => ['bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300', 'Belum Lunas'],
+                                    };
+                                @endphp
+                                <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200/70 p-4 dark:border-white/10 dark:bg-white/[0.02]">
+                                    <div>
+                                        <div class="flex items-center gap-2">
+                                            <span class="font-mono text-xs font-bold">{{ $inv->invoice_number }}</span>
+                                            <span class="rounded-full px-2 py-0.5 text-[10.5px] font-semibold {{ $badge[0] }}">{{ $badge[1] }}</span>
+                                        </div>
+                                        <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                                            Jatuh tempo: {{ $inv->due_date->format('d M Y') }}
+                                            @if ($inv->utility_amount > 0)
+                                                · Utilitas Rp {{ number_format($inv->utility_amount, 0, ',', '.') }}
+                                            @endif
+                                            @if ($inv->late_fee > 0)
+                                                · Denda Rp {{ number_format($inv->late_fee, 0, ',', '.') }}
+                                            @endif
+                                        </p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-base font-extrabold tabular-nums text-teal-600 dark:text-teal-400">
+                                            Rp {{ number_format($inv->total_amount, 0, ',', '.') }}
+                                        </p>
+                                    </div>
+                                </div>
+                            @empty
+                                <p class="text-sm text-zinc-500 dark:text-zinc-400">Belum ada tagihan diterbitkan.</p>
+                            @endforelse
+                        </div>
+                    </div>
+                </section>
+
+                {{-- Riwayat Tiket Kerusakan --}}
+                <section class="lg:col-span-5">
+                    <div class="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#141923]">
+                        <h3 class="text-base font-bold">Laporan Kerusakan</h3>
+                        <div class="mt-4 space-y-3">
+                            @forelse ($tickets as $ticket)
+                                @php
+                                    $tStatus = match ($ticket->status) {
+                                        'resolved', 'closed' => ['bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300', 'Selesai'],
+                                        'in_progress' => ['bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300', 'Diproses'],
+                                        default => ['bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300', 'Diajukan'],
+                                    };
+                                @endphp
+                                <div class="rounded-xl border border-zinc-200/70 p-3.5 dark:border-white/10 dark:bg-white/[0.02]">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <p class="text-sm font-semibold">{{ $ticket->title }}</p>
+                                        <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $tStatus[0] }}">{{ $tStatus[1] }}</span>
+                                    </div>
+                                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{{ $ticket->description }}</p>
+                                    <p class="mt-2 text-[11px] font-medium uppercase text-zinc-400">
+                                        {{ $ticket->category }} · {{ $ticket->priority }} · {{ $ticket->created_at->diffForHumans() }}
+                                    </p>
+                                </div>
+                            @empty
+                                <p class="text-sm text-zinc-500 dark:text-zinc-400">Belum ada laporan kerusakan. Semua aman!</p>
+                            @endforelse
+                        </div>
+                    </div>
+                </section>
+            </div>
+        @endif
+    </main>
+
+    {{-- Modal Lapor Kerusakan --}}
+    <div
+        x-show="ticketModal"
+        x-cloak
+        x-transition.opacity.duration.200ms
+        @click.self="ticketModal = false"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+    >
+        <div
+            x-show="ticketModal"
+            x-transition.scale.origin.center.duration.200ms
+            class="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#141923]"
+        >
+            <div class="mb-4 flex items-center justify-between">
+                <h3 class="text-lg font-bold">Lapor Kerusakan Kamar</h3>
+                <button type="button" @click="ticketModal = false" class="rounded-lg px-2 py-1 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/10">✕</button>
+            </div>
+
+            <form method="POST" action="{{ route('tenant.tickets.store') }}" class="space-y-4">
+                @csrf
+                <div>
+                    <label class="mb-1 block text-xs font-semibold text-zinc-600 dark:text-zinc-300">Judul Keluhan</label>
+                    <input type="text" name="title" required placeholder="Contoh: Keran kamar mandi bocor" class="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-sm outline-none focus:border-teal-500 dark:border-white/10 dark:bg-white/5">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-zinc-600 dark:text-zinc-300">Kategori</label>
+                        <select name="category" required class="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-sm outline-none focus:border-teal-500 dark:border-white/10 dark:bg-[#0D1017]">
+                            <option value="listrik">Listrik</option>
+                            <option value="air">Air</option>
+                            <option value="ac">AC</option>
+                            <option value="wifi">WiFi</option>
+                            <option value="kebersihan">Kebersihan</option>
+                            <option value="lainnya">Lainnya</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-zinc-600 dark:text-zinc-300">Prioritas</label>
+                        <select name="priority" required class="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-sm outline-none focus:border-teal-500 dark:border-white/10 dark:bg-[#0D1017]">
+                            <option value="low">Rendah</option>
+                            <option value="medium" selected>Sedang</option>
+                            <option value="urgent">Darurat</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="mb-1 block text-xs font-semibold text-zinc-600 dark:text-zinc-300">Deskripsi Detail</label>
+                    <textarea name="description" rows="3" required placeholder="Ceritakan kondisi kerusakannya..." class="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-sm outline-none focus:border-teal-500 dark:border-white/10 dark:bg-white/5"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" @click="ticketModal = false" class="rounded-xl border border-zinc-200 px-4 py-2 text-xs font-semibold dark:border-white/10">Batal</button>
+                    <button type="submit" class="rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-700 dark:bg-teal-500 dark:text-zinc-950">Kirim Laporan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function tenantDashboard() {
+        return {
+            ticketModal: false,
+            isDark: document.documentElement.classList.contains('dark'),
+            toggleTheme(event) {
+                const nextDark = !this.isDark;
+                const apply = () => {
+                    this.isDark = nextDark;
+                    document.documentElement.classList.toggle('dark', nextDark);
+                    localStorage.setItem('kostflow-theme', nextDark ? 'dark' : 'light');
+                };
+                if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    apply();
+                    return;
+                }
+                const x = event?.clientX ?? window.innerWidth / 2;
+                const y = event?.clientY ?? 32;
+                const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+                const transition = document.startViewTransition(apply);
+                transition.ready.then(() => {
+                    document.documentElement.animate(
+                        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`] },
+                        { duration: 520, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' }
+                    );
+                });
+            }
+        };
+    }
+</script>
+
+@livewireScripts
+</body>
+</html>
