@@ -4,13 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Models\Invoice;
 use App\Models\Payment;
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\ImageRenderer;
+use BaconQrCode\Renderer\RendererStyle\RendererStyle;
+use BaconQrCode\Writer;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
-use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class InvoiceController extends Controller
 {
@@ -25,7 +28,13 @@ class InvoiceController extends Controller
         $invoice->load(['organization', 'lease.room.property', 'lease.tenant', 'payments']);
 
         $verifyUrl = route('invoices.verify', $invoice->invoice_number);
-        $qrSvg = base64_encode(QrCode::format('svg')->size(92)->margin(0)->generate($verifyUrl));
+
+        $renderer = new ImageRenderer(
+            new RendererStyle(92, 0),
+            new SvgImageBackEnd()
+        );
+        $writer = new Writer($renderer);
+        $qrSvg = base64_encode($writer->writeString($verifyUrl));
 
         $pdf = Pdf::loadView('pdf.invoice', [
             'invoice' => $invoice,
