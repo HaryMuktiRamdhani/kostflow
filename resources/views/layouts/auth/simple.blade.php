@@ -16,7 +16,15 @@
             }
             .kf-scrim { background: rgb(9 11 15 / .72); }
             @media (min-width: 64rem) {
-                .kf-scrim { background: linear-gradient(90deg, rgb(9 11 15 / .05) 0%, rgb(9 11 15 / .35) 45%, rgb(9 11 15 / .88) 100%); }
+                .kf-scrim {
+                    background: linear-gradient(
+                        90deg,
+                        rgb(9 11 15 / .05) 0%,
+                        rgb(9 11 15 / .35) 44%,
+                        rgb(9 11 15 / .62) 64%,
+                        rgb(9 11 15 / .45) 100%
+                    );
+                }
             }
 
             .kf-auth input[data-flux-control] {
@@ -62,17 +70,21 @@
     <body class="min-h-svh bg-[#090b0f] antialiased">
         <div class="kf-auth dark relative isolate min-h-svh text-white">
             <div class="fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
-                <div class="kf-bg absolute inset-0 bg-cover bg-[position:25%_center] lg:bg-center" style="background-image: url('{{ asset('images/auth-bg.jpg') }}')"></div>
+                <img
+                    src="{{ asset('images/auth-bg.jpg') }}"
+                    alt=""
+                    class="kf-bg absolute inset-0 h-full w-full object-cover object-[25%_center] lg:object-center"
+                >
                 <div class="kf-scrim absolute inset-0"></div>
             </div>
 
-            <div class="grid min-h-svh lg:grid-cols-[1fr_minmax(30rem,42%)]">
+            <div class="grid min-h-svh lg:grid-cols-[minmax(0,44%)_minmax(0,40%)_minmax(0,16%)]">
                 <div class="hidden items-end p-10 lg:flex xl:p-14">
                     <p class="text-sm font-medium text-zinc-300">Hunian terkelola. Tanpa ribet.</p>
                 </div>
 
-                <main class="flex min-w-0 items-center justify-center px-4 py-8 sm:p-10">
-                    <div class="kf-panel w-full max-w-[400px] rounded-2xl border border-white/10 bg-zinc-950/75 p-7 shadow-2xl backdrop-blur-md sm:p-8">
+                <main class="flex min-w-0 items-center justify-center px-4 py-8 sm:p-8">
+                    <div class="kf-panel w-full max-w-100px rounded-2xl border border-white/10 bg-zinc-950/75 p-7 shadow-2xl backdrop-blur-md sm:p-8">
                         <a href="{{ route('home') }}" class="kf-brand mb-8 inline-flex items-center gap-2.5 rounded-md" wire:navigate>
                             <img src="{{ asset('images/kostflow-logo.png') }}" alt="" width="36" height="36" class="h-9 w-9 object-contain">
                             <span class="text-xl font-bold tracking-tight text-white">KostFlow</span>
@@ -83,6 +95,8 @@
                         </div>
                     </div>
                 </main>
+
+                <div class="hidden lg:block" aria-hidden="true"></div>
             </div>
         </div>
 
