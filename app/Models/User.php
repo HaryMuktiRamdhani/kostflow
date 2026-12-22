@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Http\Controllers\OtpVerificationController;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -51,6 +52,14 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Pas
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /**
+     * Send 6-digit OTP instead of default verification link.
+     */
+    public function sendEmailVerificationNotification(): void
+    {
+        OtpVerificationController::sendOtpForUser($this);
     }
 
     /**
