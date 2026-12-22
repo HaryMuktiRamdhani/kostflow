@@ -4,6 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>KostFlow — Temukan Hunian Kost Modern</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/kostflow-logo.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/kostflow-logo.png') }}">
 
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800" rel="stylesheet" />
@@ -48,9 +50,11 @@
     <header class="sticky top-0 z-40 border-b border-zinc-200/70 bg-white/80 backdrop-blur-xl dark:border-white/10 dark:bg-[#0D1017]/80">
         <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
             <a href="{{ url('/') }}" class="flex items-center gap-2.5">
-                <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-sm font-extrabold text-white shadow-sm shadow-teal-600/30 dark:bg-teal-500 dark:text-zinc-950">
-                    K
-                </span>
+                <img
+                    src="{{ asset('images/kostflow-logo.png') }}"
+                    alt="KostFlow"
+                    class="h-9 w-9 object-contain"
+                >
                 <span class="text-lg font-bold tracking-tight">KostFlow</span>
             </a>
 

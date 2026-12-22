@@ -28,6 +28,9 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->brandName('KostFlow')
+            ->brandLogo(asset('images/kostflow-logo.png'))
+            ->brandLogoHeight('2.25rem')
+            ->favicon(asset('images/kostflow-logo.png'))
             ->font('Plus Jakarta Sans')
             ->colors([
                 'primary' => Color::Teal,
