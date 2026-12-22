@@ -4,8 +4,10 @@ namespace App\Console\Commands;
 
 use App\Models\Invoice;
 use App\Models\Lease;
+use App\Notifications\BookingStatusNotification;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class RunKostFlowBilling extends Command
 {
@@ -15,7 +17,7 @@ class RunKostFlowBilling extends Command
 
     public function handle(): int
     {
-        $now = now();
+        $now = now('Asia/Jakarta');
         $month = $now->month;
         $year = $now->year;
         $dailyLateFee = max(0, (int) $this->option('late-fee'));
@@ -79,7 +81,7 @@ class RunKostFlowBilling extends Command
         }
 
         // 3. Auto-expire booking pending yang melewati batas waktu
-        $expiredLeases = Lease::with('room')
+        $expiredLeases = Lease::with(['room.property', 'tenant'])
             ->where('status', 'pending')
             ->whereNotNull('booking_expires_at')
             ->where('booking_expires_at', '<', $now)
@@ -87,12 +89,25 @@ class RunKostFlowBilling extends Command
 
         foreach ($expiredLeases as $lease) {
             DB::transaction(function () use ($lease) {
-                $lease->update(['status' => 'cancelled']);
+                $lease->update([
+                    'status' => 'cancelled',
+                    'booking_expires_at' => null,
+                ]);
+
+                $lease->invoices()
+                    ->whereIn('status', ['unpaid', 'overdue', 'pending_verification'])
+                    ->update(['status' => 'cancelled']);
 
                 if ($lease->room && $lease->room->status === 'booked') {
                     $lease->room->update(['status' => 'available']);
                 }
             });
+
+            try {
+                $lease->tenant?->notify(new BookingStatusNotification('tenant_booking_expired', $lease));
+            } catch (Throwable $e) {
+                report($e);
+            }
 
             $expiredCount++;
         }

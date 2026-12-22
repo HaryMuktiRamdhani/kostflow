@@ -4,6 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Dashboard Penyewa — KostFlow</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="{{ asset('favicon.png') }}?v=2">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}?v=2">
 
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800" rel="stylesheet" />
@@ -40,7 +42,7 @@
     <header class="sticky top-0 z-40 border-b border-zinc-200/70 bg-white/80 backdrop-blur-xl dark:border-white/10 dark:bg-[#0D1017]/80">
         <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
             <a href="{{ route('home') }}" class="flex items-center gap-2.5">
-                <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-sm font-extrabold text-white shadow-sm shadow-teal-600/30 dark:bg-teal-500 dark:text-zinc-950">K</span>
+                <img src="{{ asset('images/kostflow-logo.png') }}" alt="KostFlow" class="h-9 w-9 object-contain">
                 <span class="text-lg font-bold tracking-tight">KostFlow</span>
             </a>
 
@@ -68,7 +70,6 @@
     </header>
 
     <main class="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
-        {{-- Greeting --}}
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
                 <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">Halo, {{ $user->name }} 👋</h1>
@@ -85,7 +86,6 @@
             @endif
         </div>
 
-        {{-- Flash Messages --}}
         @if (session('success'))
             <div class="rounded-xl border border-emerald-500/30 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200">
                 {{ session('success') }}
@@ -108,13 +108,13 @@
                 </a>
             </div>
         @else
-            {{-- Kartu Fokus Sewa Aktif --}}
+            {{-- Kartu Fokus Sewa --}}
             <section class="rounded-2xl border border-teal-500/25 bg-linear-to-br from-teal-600 to-emerald-700 p-6 text-white shadow-lg shadow-teal-900/15 dark:from-teal-600/90 dark:to-zinc-900">
                 <div class="flex flex-wrap items-start justify-between gap-4">
                     <div>
                         <span class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide">
-                            <span class="h-1.5 w-1.5 rounded-full bg-emerald-300"></span>
-                            {{ $activeLease->status === 'active' ? 'Sewa Aktif' : 'Menunggu Pembayaran Booking' }}
+                            <span class="h-1.5 w-1.5 rounded-full {{ $activeLease->status === 'active' ? 'bg-emerald-300' : 'animate-pulse bg-amber-300' }}"></span>
+                            {{ $activeLease->status === 'active' ? 'Sewa Aktif' : 'Menunggu Konfirmasi / Pembayaran' }}
                         </span>
                         <h2 class="mt-3 text-2xl font-extrabold tracking-tight">
                             {{ $activeLease->room->property->name }} — Kamar {{ $activeLease->room->room_number }}
@@ -122,22 +122,35 @@
                         <p class="mt-1 text-sm text-teal-100">
                             {{ $activeLease->room->property->address }} · Lt. {{ $activeLease->room->floor }} ({{ $activeLease->room->size ?? '-' }})
                         </p>
+                        @if ($activeLease->status === 'pending' && $activeLease->booking_expires_at)
+                            <p class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-black/20 px-3 py-1 text-xs font-medium text-amber-200">
+                                Batas waktu: {{ $activeLease->booking_expires_at->timezone('Asia/Jakarta')->format('d M Y, H:i') }} WIB
+                            </p>
+                        @endif
                     </div>
-                    <div class="rounded-xl bg-white/15 px-4 py-3 text-right backdrop-blur-sm">
-                        <p class="text-[11px] font-medium text-teal-100">Sewa per bulan</p>
-                        <p class="text-xl font-extrabold tabular-nums">
-                            Rp {{ number_format($activeLease->monthly_rent, 0, ',', '.') }}
-                        </p>
-                        <p class="mt-0.5 text-[11px] text-teal-100">
-                            Deposit: Rp {{ number_format($activeLease->deposit_amount, 0, ',', '.') }}
-                        </p>
+                    <div class="space-y-2 text-right">
+                        <div class="rounded-xl bg-white/15 px-4 py-3 backdrop-blur-sm">
+                            <p class="text-[11px] font-medium text-teal-100">Sewa per bulan</p>
+                            <p class="text-xl font-extrabold tabular-nums">
+                                Rp {{ number_format($activeLease->monthly_rent, 0, ',', '.') }}
+                            </p>
+                            <p class="mt-0.5 text-[11px] text-teal-100">
+                                Deposit: Rp {{ number_format($activeLease->deposit_amount, 0, ',', '.') }}
+                            </p>
+                        </div>
+                        @if ($activeLease->status === 'pending')
+                            <form method="POST" action="{{ route('bookings.cancel', $activeLease) }}" onsubmit="return confirm('Batalkan pengajuan sewa kamar ini? Kamar akan dilepas kembali.')">
+                                @csrf
+                                <button type="submit" class="w-full rounded-xl bg-rose-500/90 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-rose-600">
+                                    Batalkan Pengajuan
+                                </button>
+                            </form>
+                        @endif
                     </div>
                 </div>
             </section>
 
-            {{-- Grid Tagihan & Tiket --}}
             <div class="grid gap-6 lg:grid-cols-12">
-                {{-- Daftar Invoice --}}
                 <section class="lg:col-span-7">
                     <div class="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#141923]">
                         <h3 class="text-base font-bold">Tagihan Sewa</h3>
@@ -147,6 +160,7 @@
                                     $badge = match ($inv->status) {
                                         'paid' => ['bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300', 'Lunas'],
                                         'overdue' => ['bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300', 'Terlambat'],
+                                        'cancelled' => ['bg-zinc-200 text-zinc-600 dark:bg-white/10 dark:text-zinc-400', 'Dibatalkan'],
                                         'pending_verification' => ['bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300', 'Verifikasi'],
                                         default => ['bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300', 'Belum Lunas'],
                                     };
@@ -198,7 +212,6 @@
                     </div>
                 </section>
 
-                {{-- Riwayat Tiket Kerusakan --}}
                 <section class="lg:col-span-5">
                     <div class="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#141923]">
                         <h3 class="text-base font-bold">Laporan Kerusakan</h3>

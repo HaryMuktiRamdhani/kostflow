@@ -27,6 +27,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [TenantDashboardController::class, 'index'])->name('dashboard');
     Route::post('/dashboard/tickets', [TenantDashboardController::class, 'storeTicket'])->name('tenant.tickets.store');
     Route::post('/rooms/{room}/book', [BookingController::class, 'store'])->name('bookings.store');
+    Route::post('/leases/{lease}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
 
     Route::get('/invoices/{invoice}/pdf', [InvoiceController::class, 'downloadPdf'])->name('invoices.pdf');
     Route::post('/invoices/{invoice}/pay', [InvoiceController::class, 'simulatePay'])->name('invoices.pay');

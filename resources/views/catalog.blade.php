@@ -10,7 +10,6 @@
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800" rel="stylesheet" />
 
-    {{-- Anti-flash: pasang tema sebelum halaman dirender --}}
     <script>
         (function () {
             const saved = localStorage.getItem('kostflow-theme');
@@ -28,7 +27,6 @@
         body {
             font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
         }
-        /* Transisi tema circular reveal ala Telegram */
         ::view-transition-old(root),
         ::view-transition-new(root) {
             animation: none;
@@ -43,7 +41,7 @@
 
 <div
     x-data="kostFlowCatalog()"
-    @keydown.escape.window="selectedProperty = null"
+    @keydown.escape.window="bookingModal = null; selectedProperty = null"
     class="min-h-screen"
 >
     {{-- Sticky Glass Navbar --}}
@@ -59,7 +57,6 @@
             </a>
 
             <div class="flex items-center gap-2 sm:gap-3">
-                {{-- Theme Toggle (Circular Reveal ala Telegram) --}}
                 <button
                     type="button"
                     @click="toggleTheme($event)"
@@ -95,12 +92,24 @@
         </div>
     </header>
 
-    {{-- Flash Message --}}
-    @if (session('error') || session('success'))
-        <div class="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
-            <div class="rounded-xl border px-4 py-3 text-sm font-medium {{ session('error') ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300' : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300' }}">
-                {{ session('error') ?? session('success') }}
-            </div>
+    {{-- Flash & Validation Messages --}}
+    @if (session('error') || session('success') || $errors->any())
+        <div class="mx-auto max-w-6xl space-y-2 px-4 pt-5 sm:px-6">
+            @if (session('error'))
+                <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
+                    {{ session('error') }}
+                </div>
+            @endif
+            @if (session('success'))
+                <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+                    {{ session('success') }}
+                </div>
+            @endif
+            @if ($errors->any())
+                <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
+                    {{ $errors->first() }}
+                </div>
+            @endif
         </div>
     @endif
 
@@ -131,7 +140,6 @@
                     >
                 </div>
 
-                {{-- Filter Tipe --}}
                 <div class="flex flex-wrap gap-1.5 md:col-span-4">
                     @foreach (['all' => 'Semua', 'campur' => 'Campur', 'putri' => 'Putri', 'putra' => 'Putra'] as $val => $label)
                         <button
@@ -281,7 +289,7 @@
                                 <div class="flex items-center justify-between">
                                     <span class="font-bold tabular-nums">
                                         Kamar <span x-text="room.room_number"></span>
-                                        <span class="ml-1 text-xs font-normal text-zinc-400" x-text="'Lt. ' + room.floor + ' · ' + room.size"></span>
+                                        <span class="ml-1 text-xs font-normal text-zinc-400" x-text="'Lt. ' + room.floor + ' · ' + (room.size || '-')"></span>
                                     </span>
                                     <span
                                         :class="room.status === 'available'
@@ -292,7 +300,7 @@
                                     ></span>
                                 </div>
                                 <div class="mt-2 flex flex-wrap gap-1">
-                                    <template x-for="fac in room.facilities" :key="fac">
+                                    <template x-for="fac in (room.facilities || [])" :key="fac">
                                         <span class="rounded-md bg-zinc-100 px-2 py-0.5 text-[10.5px] text-zinc-600 dark:bg-white/10 dark:text-zinc-300" x-text="fac"></span>
                                     </template>
                                 </div>
@@ -300,15 +308,13 @@
                                     <span class="text-sm font-bold tabular-nums text-teal-600 dark:text-teal-400" x-text="formatRp(room.monthly_price) + '/bln'"></span>
                                     <template x-if="room.status === 'available'">
                                         @auth
-                                            <form method="POST" :action="'/rooms/' + room.id + '/book'" @submit="submittingRoomId = room.id">
-                                                @csrf
-                                                <button
-                                                    type="submit"
-                                                    :disabled="submittingRoomId === room.id"
-                                                    class="rounded-lg bg-teal-600 px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-teal-700 disabled:opacity-60 dark:bg-teal-500 dark:text-zinc-950"
-                                                    x-text="submittingRoomId === room.id ? 'Memproses...' : 'Ajukan Sewa'"
-                                                ></button>
-                                            </form>
+                                            <button
+                                                type="button"
+                                                @click="openBookingModal(selectedProperty, room)"
+                                                class="rounded-lg bg-teal-600 px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-teal-700 active:scale-95 dark:bg-teal-500 dark:text-zinc-950"
+                                            >
+                                                Ajukan Sewa
+                                            </button>
                                         @else
                                             <a
                                                 href="{{ route('register') }}"
@@ -326,6 +332,101 @@
             </div>
         </div>
     </div>
+
+    {{-- Modal Konfirmasi Pengajuan Sewa --}}
+    @auth
+        <div
+            x-show="bookingModal !== null"
+            x-cloak
+            x-transition.opacity.duration.200ms
+            @click.self="bookingModal = null"
+            class="fixed inset-0 z-60 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+        >
+            <div
+                x-show="bookingModal !== null"
+                x-transition.scale.origin.center.duration.200ms
+                class="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#141923]"
+            >
+                <div class="mb-4 flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase text-teal-600 dark:text-teal-400" x-text="bookingModal?.propertyName"></p>
+                        <h3 class="text-lg font-bold" x-text="'Konfirmasi Sewa Kamar ' + (bookingModal?.roomNumber || '')"></h3>
+                    </div>
+                    <button type="button" @click="bookingModal = null" class="rounded-lg px-2 py-1 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/10">✕</button>
+                </div>
+
+                <div class="mb-4 space-y-1.5 rounded-xl bg-zinc-50 p-3.5 text-xs dark:bg-white/5">
+                    <div class="flex justify-between">
+                        <span class="text-zinc-500 dark:text-zinc-400">Sewa bulan pertama</span>
+                        <span class="font-semibold tabular-nums" x-text="formatRp(bookingModal?.monthlyPrice)"></span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-zinc-500 dark:text-zinc-400">Deposit jaminan</span>
+                        <span class="font-semibold tabular-nums" x-text="formatRp(bookingModal?.depositAmount)"></span>
+                    </div>
+                    <div class="mt-2 flex justify-between border-t border-zinc-200 pt-2 text-sm font-extrabold dark:border-white/10">
+                        <span>Total Tagihan Pertama</span>
+                        <span class="tabular-nums text-teal-600 dark:text-teal-400" x-text="formatRp((bookingModal?.monthlyPrice || 0) + (bookingModal?.depositAmount || 0))"></span>
+                    </div>
+                </div>
+
+                <form
+                    method="POST"
+                    :action="'/rooms/' + (bookingModal?.roomId || '') + '/book'"
+                    @submit="submittingBooking = true"
+                    class="space-y-3.5"
+                >
+                    @csrf
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-zinc-600 dark:text-zinc-300">Tanggal Mulai Masuk</label>
+                        <input
+                            type="date"
+                            name="start_date"
+                            required
+                            min="{{ now('Asia/Jakarta')->toDateString() }}"
+                            max="{{ now('Asia/Jakarta')->addDays(30)->toDateString() }}"
+                            value="{{ now('Asia/Jakarta')->toDateString() }}"
+                            class="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-sm outline-none focus:border-teal-500 dark:border-white/10 dark:bg-white/5"
+                        >
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-zinc-600 dark:text-zinc-300">No. WhatsApp Aktif</label>
+                        <input
+                            type="tel"
+                            name="whatsapp"
+                            required
+                            placeholder="081234567890"
+                            class="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-sm outline-none focus:border-teal-500 dark:border-white/10 dark:bg-white/5"
+                        >
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-zinc-600 dark:text-zinc-300">Catatan untuk Pengelola (opsional)</label>
+                        <textarea
+                            name="notes"
+                            rows="2"
+                            maxlength="500"
+                            placeholder="Contoh: Rencana pindahan jam 10 pagi"
+                            class="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2 text-sm outline-none focus:border-teal-500 dark:border-white/10 dark:bg-white/5"
+                        ></textarea>
+                    </div>
+
+                    <p class="text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
+                        Kamar ditahan selama <strong>24 jam</strong> dan invoice pertama langsung diterbitkan di dashboard. Jika melewati batas waktu, pengajuan batal otomatis.
+                    </p>
+
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" @click="bookingModal = null" class="rounded-xl border border-zinc-200 px-4 py-2 text-xs font-semibold dark:border-white/10">Batal</button>
+                        <button
+                            type="submit"
+                            :disabled="submittingBooking"
+                            class="rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-700 disabled:opacity-60 dark:bg-teal-500 dark:text-zinc-950"
+                            x-text="submittingBooking ? 'Memproses...' : 'Konfirmasi Ajukan Sewa'"
+                        ></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endauth
 </div>
 
 <script>
@@ -338,7 +439,8 @@
             maxPrice: 3000000,
             isDark: document.documentElement.classList.contains('dark'),
             selectedProperty: null,
-            submittingRoomId: null,
+            bookingModal: null,
+            submittingBooking: false,
             properties: window.kostFlowProperties || [],
 
             get filtered() {
@@ -352,6 +454,17 @@
                     const matchPrice = Number(p.min_price) <= Number(this.maxPrice);
                     return matchSearch && matchType && matchPrice;
                 });
+            },
+
+            openBookingModal(property, room) {
+                this.submittingBooking = false;
+                this.bookingModal = {
+                    propertyName: property?.name || '',
+                    roomId: room.id,
+                    roomNumber: room.room_number,
+                    monthlyPrice: Number(room.monthly_price || 0),
+                    depositAmount: Number(room.deposit_amount || 0),
+                };
             },
 
             formatRp(n) {
