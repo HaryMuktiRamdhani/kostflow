@@ -84,7 +84,7 @@
                 </div>
 
                 <main class="flex min-w-0 items-center justify-center px-4 py-8 sm:p-8">
-                    <div class="kf-panel w-full max-w-100px rounded-2xl border border-white/10 bg-zinc-950/75 p-7 shadow-2xl backdrop-blur-md sm:p-8">
+                    <div class="kf-panel w-full max-w-sm rounded-2xl border border-white/10 bg-zinc-950/75 p-7 shadow-2xl backdrop-blur-md sm:p-8">
                         <a href="{{ route('home') }}" class="kf-brand mb-8 inline-flex items-center gap-2.5 rounded-md" wire:navigate>
                             <img src="{{ asset('images/kostflow-logo.png') }}" alt="" width="36" height="36" class="h-9 w-9 object-contain">
                             <span class="text-xl font-bold tracking-tight text-white">KostFlow</span>
