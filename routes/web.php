@@ -3,6 +3,7 @@
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CronBillingController;
+use App\Http\Controllers\GithubAuthController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\OtpVerificationController;
@@ -15,8 +16,10 @@ Route::post('/internal/cron/billing', CronBillingController::class)->name('cron.
 
 Route::middleware('guest')->group(function () {
     Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');
+    Route::get('/auth/github/redirect', [GithubAuthController::class, 'redirect'])->name('auth.github.redirect');
 });
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
+Route::get('/auth/github/callback', [GithubAuthController::class, 'callback'])->name('auth.github.callback');
 
 Route::middleware(['auth', 'throttle:10,1'])->group(function () {
     Route::post('/email/verify-otp', [OtpVerificationController::class, 'verify'])->name('otp.verify');
