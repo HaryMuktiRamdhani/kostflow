@@ -91,6 +91,15 @@
         </div>
     </header>
 
+    {{-- Flash Message --}}
+    @if (session('error') || session('success'))
+        <div class="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
+            <div class="rounded-xl border px-4 py-3 text-sm font-medium {{ session('error') ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300' : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300' }}">
+                {{ session('error') ?? session('success') }}
+            </div>
+        </div>
+    @endif
+
     {{-- Hero & Search Bar --}}
     <section class="mx-auto max-w-6xl px-4 pb-8 pt-12 sm:px-6 sm:pt-16">
         <div class="max-w-2xl">
@@ -286,12 +295,24 @@
                                 <div class="mt-3 flex items-center justify-between">
                                     <span class="text-sm font-bold tabular-nums text-teal-600 dark:text-teal-400" x-text="formatRp(room.monthly_price) + '/bln'"></span>
                                     <template x-if="room.status === 'available'">
-                                        <a
-                                            href="{{ route('register') }}"
-                                            class="rounded-lg bg-teal-600 px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-teal-700 dark:bg-teal-500 dark:text-zinc-950"
-                                        >
-                                            Ajukan Sewa
-                                        </a>
+                                        @auth
+                                            <form method="POST" :action="'/rooms/' + room.id + '/book'" @submit="submittingRoomId = room.id">
+                                                @csrf
+                                                <button
+                                                    type="submit"
+                                                    :disabled="submittingRoomId === room.id"
+                                                    class="rounded-lg bg-teal-600 px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-teal-700 disabled:opacity-60 dark:bg-teal-500 dark:text-zinc-950"
+                                                    x-text="submittingRoomId === room.id ? 'Memproses...' : 'Ajukan Sewa'"
+                                                ></button>
+                                            </form>
+                                        @else
+                                            <a
+                                                href="{{ route('register') }}"
+                                                class="rounded-lg bg-teal-600 px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-teal-700 dark:bg-teal-500 dark:text-zinc-950"
+                                            >
+                                                Ajukan Sewa
+                                            </a>
+                                        @endauth
                                     </template>
                                 </div>
                             </div>
@@ -313,6 +334,7 @@
             maxPrice: 3000000,
             isDark: document.documentElement.classList.contains('dark'),
             selectedProperty: null,
+            submittingRoomId: null,
             properties: window.kostFlowProperties || [],
 
             get filtered() {
