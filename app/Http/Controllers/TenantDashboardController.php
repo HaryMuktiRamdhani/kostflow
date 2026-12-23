@@ -16,7 +16,11 @@ class TenantDashboardController extends Controller
         $activeLease = $user->leases()
             ->with([
                 'room.property',
-                'invoices' => fn ($query) => $query->orderByDesc('period_year')->orderByDesc('period_month'),
+                'invoices' => fn ($query) => $query
+                    ->with('payments')
+                    ->orderByDesc('period_year')
+                    ->orderByDesc('period_month')
+                    ->orderByDesc('id'),
             ])
             ->whereIn('status', ['active', 'pending'])
             ->latest('start_date')
@@ -33,6 +37,73 @@ class TenantDashboardController extends Controller
             'activeLease' => $activeLease,
             'invoices' => $activeLease?->invoices ?? collect(),
             'tickets' => $tickets,
+        ]);
+    }
+
+    public function invoices(Request $request): View
+    {
+        $user = $request->user();
+
+        $activeLease = $user->leases()
+            ->with([
+                'room.property',
+                'invoices' => fn ($query) => $query
+                    ->with('payments')
+                    ->orderByDesc('period_year')
+                    ->orderByDesc('period_month')
+                    ->orderByDesc('id'),
+            ])
+            ->whereIn('status', ['active', 'pending'])
+            ->latest('start_date')
+            ->first();
+
+        $invoices = $activeLease?->invoices ?? collect();
+
+        $summary = [
+            'paid' => (int) $invoices->where('status', 'paid')->sum('total_amount'),
+            'pending_verification' => (int) $invoices->where('status', 'pending_verification')->sum('total_amount'),
+            'unpaid_overdue' => (int) $invoices->whereIn('status', ['unpaid', 'overdue'])->sum('total_amount'),
+            'paid_count' => $invoices->where('status', 'paid')->count(),
+            'pending_count' => $invoices->where('status', 'pending_verification')->count(),
+            'unpaid_count' => $invoices->whereIn('status', ['unpaid', 'overdue'])->count(),
+        ];
+
+        return view('tenant.invoices', [
+            'user' => $user,
+            'activeLease' => $activeLease,
+            'invoices' => $invoices,
+            'summary' => $summary,
+        ]);
+    }
+
+    public function tickets(Request $request): View
+    {
+        $user = $request->user();
+
+        $activeLease = $user->leases()
+            ->with('room.property')
+            ->whereIn('status', ['active', 'pending'])
+            ->latest('start_date')
+            ->first();
+
+        $tickets = MaintenanceTicket::query()
+            ->with('room.property')
+            ->where('reported_by', $user->id)
+            ->latest()
+            ->get();
+
+        $summary = [
+            'total' => $tickets->count(),
+            'open' => $tickets->where('status', 'open')->count(),
+            'in_progress' => $tickets->where('status', 'in_progress')->count(),
+            'resolved' => $tickets->whereIn('status', ['resolved', 'closed'])->count(),
+        ];
+
+        return view('tenant.tickets', [
+            'user' => $user,
+            'activeLease' => $activeLease,
+            'tickets' => $tickets,
+            'summary' => $summary,
         ]);
     }
 
@@ -53,8 +124,15 @@ class TenantDashboardController extends Controller
         $validated = $request->validate([
             'category' => ['required', 'in:listrik,air,ac,wifi,kebersihan,lainnya'],
             'priority' => ['required', 'in:low,medium,urgent'],
-            'title' => ['required', 'string', 'max:120'],
-            'description' => ['required', 'string', 'max:1000'],
+            'title' => ['required', 'string', 'min:5', 'max:120'],
+            'description' => ['required', 'string', 'min:10', 'max:1000'],
+        ], [
+            'category.required' => 'Kategori kerusakan wajib dipilih.',
+            'priority.required' => 'Tingkat prioritas wajib dipilih.',
+            'title.required' => 'Judul keluhan wajib diisi.',
+            'title.min' => 'Judul keluhan minimal 5 karakter.',
+            'description.required' => 'Deskripsi detail wajib diisi.',
+            'description.min' => 'Deskripsi kerusakan minimal 10 karakter agar pengelola mudah memahami.',
         ]);
 
         MaintenanceTicket::create([

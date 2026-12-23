@@ -26,6 +26,8 @@ Route::get('/auth/github/callback', [GithubAuthController::class, 'callback'])->
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [TenantDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/tagihan', [TenantDashboardController::class, 'invoices'])->name('tenant.invoices');
+    Route::get('/laporan', [TenantDashboardController::class, 'tickets'])->name('tenant.tickets');
     Route::post('/dashboard/tickets', [TenantDashboardController::class, 'storeTicket'])->name('tenant.tickets.store');
 
     Route::post('/rooms/{room}/book', [BookingController::class, 'store'])->name('bookings.store');

@@ -13,8 +13,8 @@
     }
 
     if ($user && ! $isAdmin) {
-        $menu[] = ['label' => 'Tagihan', 'icon' => 'receipt', 'url' => route('dashboard').'#tagihan', 'active' => false];
-        $menu[] = ['label' => 'Laporan', 'icon' => 'wrench', 'url' => route('dashboard').'#tiket', 'active' => false];
+        $menu[] = ['label' => 'Tagihan', 'icon' => 'receipt', 'url' => route('tenant.invoices'), 'active' => request()->routeIs('tenant.invoices')];
+        $menu[] = ['label' => 'Laporan', 'icon' => 'wrench', 'url' => route('tenant.tickets'), 'active' => request()->routeIs('tenant.tickets')];
     }
 
     $menu[] = ['label' => 'Bantuan', 'icon' => 'help', 'url' => route('help'), 'active' => request()->routeIs('help')];
@@ -30,7 +30,6 @@
         }
     }
 
-    // Ikon garis (gaya Lucide), ditanam langsung tanpa library
     $icons = [
         'home' => '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M9 21v-7h6v7"/>',
         'compass' => '<circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
@@ -51,13 +50,11 @@
 @endphp
 
 <style>
-    /* Default desktop: sembunyikan elemen khusus mobile */
     .kf-mobile-actions,
     .kf-mobile-drawer {
         display: none;
     }
 
-    /* Mobile (< 768px): ganti bar padat jadi Logo + Tema + Hamburger */
     @media (max-width: 767px) {
         .kf-nav {
             padding-left: 0.75rem;
@@ -70,14 +67,8 @@
             padding: 0.5rem 0.65rem 0.5rem 0.9rem;
             gap: 0.5rem;
         }
-        .kf-brand span {
-            display: inline !important;
-        }
-        .kf-menu,
-        .kf-divider,
-        .kf-desktop-only {
-            display: none !important;
-        }
+        .kf-brand span { display: inline !important; }
+        .kf-menu, .kf-divider, .kf-desktop-only { display: none !important; }
         .kf-mobile-actions {
             display: inline-flex;
             align-items: center;
@@ -100,13 +91,8 @@
             background: rgba(255, 255, 255, 0.06);
             color: #f4f4f5;
         }
-        .kf-icon-btn:active {
-            transform: scale(0.93);
-        }
-        .kf-icon-btn svg {
-            width: 1.15rem;
-            height: 1.15rem;
-        }
+        .kf-icon-btn:active { transform: scale(0.93); }
+        .kf-icon-btn svg { width: 1.15rem; height: 1.15rem; }
 
         .kf-mobile-drawer {
             display: block;
@@ -125,11 +111,7 @@
             background: rgba(13, 16, 23, 0.86);
             box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
         }
-        .kf-mobile-list {
-            display: flex;
-            flex-direction: column;
-            gap: 0.2rem;
-        }
+        .kf-mobile-list { display: flex; flex-direction: column; gap: 0.2rem; }
         .kf-mobile-link {
             display: flex;
             align-items: center;
@@ -146,53 +128,21 @@
             text-align: left;
             transition: background-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
         }
-        .dark .kf-mobile-link {
-            color: #e4e4e7;
-        }
-        .kf-mobile-link svg {
-            width: 1.15rem;
-            height: 1.15rem;
-            opacity: 0.82;
-            flex-shrink: 0;
-        }
-        .kf-mobile-link:active {
-            transform: scale(0.985);
-        }
-        .kf-mobile-link:hover {
-            background: rgba(15, 23, 42, 0.06);
-        }
-        .dark .kf-mobile-link:hover {
-            background: rgba(255, 255, 255, 0.08);
-        }
-        .kf-mobile-link.is-active {
-            background: rgba(13, 148, 136, 0.14);
-            color: #0d9488;
-        }
-        .dark .kf-mobile-link.is-active {
-            background: rgba(20, 184, 166, 0.2);
-            color: #2dd4bf;
-        }
-        .kf-mobile-sep {
-            height: 1px;
-            margin: 0.35rem 0.5rem;
-            background: rgba(15, 23, 42, 0.08);
-        }
-        .dark .kf-mobile-sep {
-            background: rgba(255, 255, 255, 0.1);
-        }
-        .kf-mobile-danger {
-            color: #e11d48;
-        }
-        .dark .kf-mobile-danger {
-            color: #fb7185;
-        }
+        .dark .kf-mobile-link { color: #e4e4e7; }
+        .kf-mobile-link svg { width: 1.15rem; height: 1.15rem; opacity: 0.82; flex-shrink: 0; }
+        .kf-mobile-link:active { transform: scale(0.985); }
+        .kf-mobile-link:hover { background: rgba(15, 23, 42, 0.06); }
+        .dark .kf-mobile-link:hover { background: rgba(255, 255, 255, 0.08); }
+        .kf-mobile-link.is-active { background: rgba(13, 148, 136, 0.14); color: #0d9488; }
+        .dark .kf-mobile-link.is-active { background: rgba(20, 184, 166, 0.2); color: #2dd4bf; }
+        .kf-mobile-sep { height: 1px; margin: 0.35rem 0.5rem; background: rgba(15, 23, 42, 0.08); }
+        .dark .kf-mobile-sep { background: rgba(255, 255, 255, 0.1); }
+        .kf-mobile-danger { color: #e11d48; }
+        .dark .kf-mobile-danger { color: #fb7185; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .kf-icon-btn,
-        .kf-mobile-link {
-            transition: none !important;
-        }
+        .kf-icon-btn, .kf-mobile-link { transition: none !important; }
     }
 </style>
 
@@ -203,7 +153,6 @@
     @keydown.escape.window="mobileOpen = false"
     @click.outside="mobileOpen = false"
 >
-    {{-- Filter pembiasan kaca (dipakai di browser berbasis Chromium) --}}
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
         <filter id="kf-lens" x="0" y="0" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
             <feImage x="0" y="0" result="map" preserveAspectRatio="none" />
@@ -222,7 +171,6 @@
             <span>KostFlow</span>
         </a>
 
-        {{-- Menu Desktop (tidak berubah) --}}
         <nav class="kf-menu" x-ref="menu" aria-label="Menu utama" @mouseleave="place(active)" @focusout="place(active)">
             <span class="kf-indicator" aria-hidden="true" x-cloak :style="pill"></span>
             @foreach ($menu as $i => $item)
@@ -254,7 +202,6 @@
             <a href="{{ route('register') }}" class="kf-item kf-register kf-desktop-only">{!! $svg('register') !!}<span>Daftar</span></a>
         @endauth
 
-        {{-- Kontrol Mobile (Tema + Hamburger) --}}
         <div class="kf-mobile-actions">
             <button type="button" class="kf-icon-btn" @click="toggleTheme($event)" aria-label="Ganti tema">
                 <span x-show="!isDark">{!! $svg('moon') !!}</span>
@@ -273,7 +220,6 @@
         </div>
     </div>
 
-    {{-- Dropdown Panel Kaca Cair Mobile --}}
     <div
         class="kf-mobile-drawer"
         x-show="mobileOpen"
