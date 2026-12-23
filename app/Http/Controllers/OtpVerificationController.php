@@ -123,6 +123,6 @@ class OtpVerificationController extends Controller
     {
         return $user->hasAnyRole(['super_admin', 'owner', 'staff'])
             ? url('/admin')
-            : route('dashboard');
+            : route('home');
     }
 }

@@ -62,7 +62,7 @@ class GithubAuthController extends Controller
 
         $destination = $user->hasAnyRole(['super_admin', 'owner', 'staff'])
             ? url('/admin')
-            : route('dashboard');
+            : route('home');
 
         return redirect()->intended($destination);
     }
