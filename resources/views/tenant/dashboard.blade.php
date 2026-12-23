@@ -18,6 +18,7 @@
         })();
     </script>
 
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.54.1/dist/apexcharts.min.js"></script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 
@@ -36,6 +37,17 @@
             .kf-rise, .kf-bar-col { animation: none; }
             .kf-tap, .kf-lift { transition: none; }
         }
+    
+        .db-card { position: relative; isolation: isolate; transition: transform 350ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 350ms; }
+        .db-card::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; opacity: 0; transition: opacity 300ms;
+            background: radial-gradient(16rem circle at var(--x, 50%) var(--y, 0%), rgb(45 212 191 / 0.14), transparent 70%); pointer-events: none; }
+        @media (hover: hover) {
+            .db-card:hover { transform: translateY(-3px); box-shadow: 0 20px 40px -24px rgb(2 6 23 / 0.6); }
+            .db-card:hover::after { opacity: 1; }
+        }
+        .db-ring { transition: stroke-dashoffset 1.4s cubic-bezier(0.22, 1, 0.36, 1); }
+        .db-slider { width: calc((100% - 0.5rem) / 3); transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1); }
+        @media (prefers-reduced-motion: reduce) { .db-card, .db-ring, .db-slider { transition: none; } }
     </style>
 </head>
 <body class="bg-slate-50 text-zinc-900 antialiased transition-colors duration-300 dark:bg-slate-950 dark:text-zinc-100">
@@ -47,48 +59,78 @@
 >
     <x-customer-navbar />
 
-    <main class="mx-auto max-w-6xl px-4 pb-16 pt-24 sm:px-6 sm:pt-28">
+    <main class="mx-auto max-w-6xl px-4 pb-20 pt-24 sm:px-6 sm:pt-28" @pointermove="spot($event)">
         @php
             $rp = fn ($n) => 'Rp ' . number_format((float) $n, 0, ',', '.');
+            $valid = $invoices->where('status', '!=', 'cancelled');
             $due = $invoices->whereIn('status', ['unpaid', 'overdue']);
             $next = $due->sortBy('due_date')->first();
             $days = $next ? (int) now()->startOfDay()->diffInDays($next->due_date->copy()->startOfDay(), false) : null;
             $paid = $invoices->where('status', 'paid');
+            $billedTotal = (float) $valid->sum('total_amount');
+            $paidTotal = (float) $paid->sum('total_amount');
+            $ratio = $billedTotal > 0 ? (int) round($paidTotal / $billedTotal * 100) : 0;
             $openTickets = $tickets->whereNotIn('status', ['resolved', 'closed'])->count();
-            $chart = $invoices->where('status', '!=', 'cancelled')->take(6)->reverse()->values();
-            $max = max(1, (float) $chart->max('total_amount'));
+            $doneTickets = $tickets->count() - $openTickets;
+            $stayDays = $activeLease?->start_date
+                ? max(0, (int) \Carbon\Carbon::parse($activeLease->start_date)->startOfDay()->diffInDays(now()->startOfDay(), false))
+                : 0;
+
+            $months = collect(range(5, 0))->map(fn ($i) => now()->startOfMonth()->subMonthsNoOverflow($i));
+            $perMonth = fn ($set) => $months->map(fn ($m) => (int) $set->where('period_year', $m->year)->where('period_month', $m->month)->sum('total_amount'))->all();
+            $late = (int) $valid->sum('late_fee');
+            $utility = (int) $valid->sum('utility_amount');
+            $categories = $tickets->countBy('category');
+            $dash = [
+                'months' => $months->map(fn ($m) => $m->locale('id')->translatedFormat('M Y'))->all(),
+                'billed' => $perMonth($valid),
+                'paid' => $perMonth($paid),
+                'parts' => [max(0, (int) $billedTotal - $late - $utility), $utility, $late],
+                'catLabels' => $categories->keys()->map(fn ($c) => ucfirst($c))->values()->all(),
+                'catValues' => $categories->values()->all(),
+            ];
+
+            $events = collect();
+            foreach ($invoices as $inv) {
+                foreach ($inv->payments as $p) {
+                    $events->push(['at' => $p->created_at, 'title' => 'Pembayaran dikirim', 'text' => $inv->invoice_number . ', ' . $rp($inv->total_amount), 'dot' => 'bg-teal-500']);
+                }
+            }
+            foreach ($tickets as $t) {
+                $events->push(['at' => $t->created_at, 'title' => 'Laporan dibuat', 'text' => $t->title, 'dot' => 'bg-indigo-400']);
+            }
+            $events = $events->filter(fn ($e) => $e['at'])->sortByDesc('at')->take(5);
+
             $statusMap = [
-                'paid' => ['Lunas', 'bg-teal-500', 'bg-teal-500/15 text-teal-700 dark:text-teal-300'],
-                'pending_verification' => ['Diverifikasi', 'bg-amber-400', 'bg-amber-500/15 text-amber-700 dark:text-amber-300'],
-                'overdue' => ['Terlambat', 'bg-rose-500', 'bg-rose-500/15 text-rose-700 dark:text-rose-300'],
-                'unpaid' => ['Belum dibayar', 'bg-sky-500', 'bg-sky-500/15 text-sky-700 dark:text-sky-300'],
-                'cancelled' => ['Dibatalkan', 'bg-slate-400', 'bg-slate-500/15 text-slate-600 dark:text-slate-400'],
+                'paid' => ['Lunas', '', 'bg-teal-500/15 text-teal-700 dark:text-teal-300'],
+                'pending_verification' => ['Diverifikasi', '', 'bg-amber-500/15 text-amber-700 dark:text-amber-300'],
+                'overdue' => ['Terlambat', '', 'bg-rose-500/15 text-rose-700 dark:text-rose-300'],
+                'unpaid' => ['Belum dibayar', '', 'bg-sky-500/15 text-sky-700 dark:text-sky-300'],
+                'cancelled' => ['Dibatalkan', '', 'bg-slate-500/15 text-slate-600 dark:text-slate-400'],
             ];
             $payCall = fn ($inv) => "openPayModal('" . route('invoices.upload-proof', $inv) . "', '" . route('invoices.pay', $inv) . "', '" . e($inv->invoice_number) . "', " . (int) $inv->total_amount . ')';
-            $card = 'rounded-3xl bg-white p-6 ring-1 ring-slate-900/5 dark:bg-slate-900 dark:ring-white/10';
+            $card = 'db-card rounded-3xl bg-white p-6 ring-1 ring-slate-900/5 dark:bg-slate-900/80 dark:ring-white/10';
         @endphp
+        <script>window.kfDash = @js($dash);</script>
 
         {{-- Skeleton --}}
-        <div x-show="!ready" class="animate-pulse space-y-4 motion-reduce:animate-none" aria-label="Memuat dashboard">
-            <div class="h-16 w-2/3 rounded-2xl bg-slate-200 dark:bg-slate-800"></div>
-            <div class="grid gap-4 lg:grid-cols-3">
-                <div class="h-56 rounded-3xl bg-slate-200 lg:col-span-2 dark:bg-slate-800"></div>
-                <div class="h-56 rounded-3xl bg-slate-200 dark:bg-slate-800"></div>
-            </div>
-            <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                @for ($i = 0; $i < 4; $i++)<div class="h-28 rounded-3xl bg-slate-200 dark:bg-slate-800"></div>@endfor
-            </div>
-            <div class="h-72 rounded-3xl bg-slate-200 dark:bg-slate-800"></div>
+        <div x-show="!ready" class="grid animate-pulse gap-4 motion-reduce:animate-none lg:grid-cols-12" aria-label="Memuat dashboard">
+            @foreach (['h-20 lg:col-span-12', 'h-96 lg:col-span-8', 'h-96 lg:col-span-4', 'h-36 lg:col-span-4', 'h-36 lg:col-span-4', 'h-36 lg:col-span-4'] as $shape)
+                <div class="rounded-3xl bg-slate-200 dark:bg-slate-800 {{ $shape }}"></div>
+            @endforeach
         </div>
 
         <div x-show="ready" x-cloak class="space-y-4">
-            <header class="kf-rise flex flex-wrap items-end justify-between gap-4 pb-2">
+            <header class="kf-rise flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <p class="text-sm font-medium text-slate-500 dark:text-slate-400">{{ now()->locale('id')->translatedFormat('l, d F Y') }}</p>
                     <h1 class="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Halo, {{ $user->name }}</h1>
+                    @if ($activeLease)
+                        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ $activeLease->room->property->name }}, kamar {{ $activeLease->room->room_number }}</p>
+                    @endif
                 </div>
                 @if ($activeLease && $activeLease->status === 'active')
-                    <button type="button" @click="ticketModal = true" class="kf-tap rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white dark:bg-white dark:text-slate-900">Lapor kerusakan</button>
+                    <button type="button" @click="ticketModal = true" class="kf-tap rounded-full bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white">Lapor kerusakan</button>
                 @endif
             </header>
 
@@ -97,97 +139,112 @@
             @endforeach
             @if ($errors->any())
                 <div role="alert" class="rounded-2xl bg-rose-500/10 px-5 py-3 text-sm text-rose-700 dark:text-rose-300">
-                    <p class="font-semibold">Periksa kembali isian kamu:</p>
                     @foreach ($errors->all() as $err)<p>{{ $err }}</p>@endforeach
                 </div>
             @endif
 
             @if (! $activeLease)
                 <div class="kf-rise {{ $card }} py-16 text-center">
-                    <h2 class="text-2xl font-bold tracking-tight">Belum ada kamar aktif</h2>
-                    <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">Pilih kamar di katalog untuk mulai menyewa.</p>
+                    <h2 class="text-2xl font-bold">Belum ada kamar aktif</h2>
                     <a href="{{ route('home') }}" class="kf-tap mt-6 inline-block rounded-full bg-teal-600 px-6 py-3 text-sm font-semibold text-white">Lihat katalog kost</a>
                 </div>
             @else
-                <div class="grid gap-4 lg:grid-cols-3">
-                    {{-- Fokus tagihan --}}
-                    <section class="kf-rise relative overflow-hidden rounded-3xl bg-linear-to-br p-6 text-white sm:p-8 lg:col-span-2 {{ $next && $days < 0 ? 'from-rose-700 to-slate-900' : 'from-teal-700 to-slate-900' }}" style="--d: 60ms">
+                <nav class="relative grid w-full max-w-md grid-cols-3 rounded-full bg-slate-200/70 p-1 dark:bg-white/5" aria-label="Bagian dashboard">
+                    <span class="db-slider absolute bottom-1 left-1 top-1 rounded-full bg-white shadow-sm dark:bg-white/15" :style="{ transform: `translateX(${['ringkasan', 'tagihan', 'laporan'].indexOf(tab) * 100}%)` }"></span>
+                    @foreach (['ringkasan' => 'Ringkasan', 'tagihan' => 'Tagihan', 'laporan' => 'Laporan'] as $key => $label)
+                        <button type="button" @click="tab = '{{ $key }}'" :aria-pressed="(tab === '{{ $key }}').toString()" class="relative py-2 text-sm font-semibold">{{ $label }}</button>
+                    @endforeach
+                </nav>
+
+                <div x-show="tab === 'ringkasan'" x-transition:enter="transition duration-500 ease-out" x-transition:enter-start="opacity-0 translate-y-3" class="grid gap-4 lg:grid-cols-12">
+                    {{-- Grafik utama --}}
+                    <section class="kf-rise {{ $card }} lg:col-span-8" style="--d: 60ms">
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                                <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Total dibayar di kontrak ini</p>
+                                <p class="mt-1 text-4xl font-bold tracking-tight tabular-nums" data-count="{{ (int) $paidTotal }}" data-rp>{{ $rp($paidTotal) }}</p>
+                            </div>
+                            <div class="flex gap-4 text-xs font-semibold text-slate-500">
+                                <span class="flex items-center gap-1.5"><i class="h-2 w-2 rounded-full bg-indigo-400"></i>Ditagih</span>
+                                <span class="flex items-center gap-1.5"><i class="h-2 w-2 rounded-full bg-teal-400"></i>Dibayar</span>
+                            </div>
+                        </div>
+                        <div x-ref="area" class="mt-2 h-72"></div>
+                    </section>
+
+                    {{-- Status tagihan + cincin --}}
+                    <section class="kf-rise {{ $card }} flex flex-col items-center text-center lg:col-span-4" style="--d: 120ms">
+                        <h2 class="self-start text-lg font-bold">Kepatuhan bayar</h2>
+                        <div class="relative mt-4 h-44 w-44">
+                            <svg viewBox="0 0 120 120" class="h-full w-full -rotate-90">
+                                <circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="10" class="text-slate-200 dark:text-white/10"/>
+                                <circle cx="60" cy="60" r="52" fill="none" stroke="#14b8a6" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" class="db-ring" :style="{ strokeDashoffset: ready ? {{ 326.7 - 326.7 * $ratio / 100 }} : 326.7 }"/>
+                            </svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                <p class="text-4xl font-bold tabular-nums"><span data-count="{{ $ratio }}">{{ $ratio }}</span>%</p>
+                                <p class="text-xs text-slate-500">sudah lunas</p>
+                            </div>
+                        </div>
                         @if ($next)
-                            <p class="text-sm font-medium text-white/80">
-                                {{ $days < 0 ? 'Terlambat ' . abs($days) . ' hari' : ($days === 0 ? 'Jatuh tempo hari ini' : 'Jatuh tempo ' . $days . ' hari lagi') }}
-                            </p>
-                            <p class="mt-3 text-4xl font-bold tracking-tight tabular-nums sm:text-5xl" data-count="{{ (int) $next->total_amount }}" data-rp>{{ $rp($next->total_amount) }}</p>
-                            <p class="mt-2 text-sm text-white/70">{{ $next->invoice_number }}, batas {{ $next->due_date->locale('id')->translatedFormat('d F Y') }}</p>
-                            <button type="button" @click="{{ $payCall($next) }}" class="kf-tap mt-6 rounded-full bg-white px-6 py-3 text-sm font-bold text-slate-900">Bayar sekarang</button>
+                            <p class="mt-4 text-sm font-semibold {{ $days < 0 ? 'text-rose-500' : '' }}">{{ $days < 0 ? 'Terlambat ' . abs($days) . ' hari' : ($days === 0 ? 'Jatuh tempo hari ini' : 'Jatuh tempo ' . $days . ' hari lagi') }}</p>
+                            <p class="text-xl font-bold tabular-nums">{{ $rp($next->total_amount) }}</p>
+                            <button type="button" @click="{{ $payCall($next) }}" class="kf-tap mt-auto w-full rounded-full bg-teal-600 py-3 text-sm font-bold text-white">Bayar sekarang</button>
                         @else
-                            <p class="text-sm font-medium text-white/80">Status pembayaran</p>
-                            <p class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-                                {{ $invoices->contains('status', 'pending_verification') ? 'Bukti sedang diverifikasi' : ($invoices->isEmpty() ? 'Belum ada tagihan' : 'Semua tagihan lunas') }}
-                            </p>
-                            <p class="mt-2 text-sm text-white/70">Tidak ada yang perlu dibayar saat ini.</p>
+                            <p class="mt-4 text-sm text-slate-500">{{ $invoices->contains('status', 'pending_verification') ? 'Bukti transfer sedang diverifikasi.' : 'Tidak ada tagihan yang harus dibayar.' }}</p>
+                            <button type="button" @click="tab = 'tagihan'" class="kf-tap mt-auto w-full rounded-full bg-slate-100 py-3 text-sm font-semibold dark:bg-white/10">Lihat tagihan</button>
                         @endif
                     </section>
 
-                    {{-- Kamar --}}
-                    <section class="kf-rise flex flex-col {{ $card }}" style="--d: 120ms">
-                        <span class="w-max rounded-full bg-teal-500/15 px-3 py-1 text-xs font-semibold text-teal-700 dark:text-teal-300">{{ $activeLease->status === 'active' ? 'Sewa aktif' : 'Menunggu persetujuan' }}</span>
-                        <h2 class="mt-4 text-xl font-bold tracking-tight">Kamar {{ $activeLease->room->room_number }}</h2>
-                        <p class="text-sm font-semibold">{{ $activeLease->room->property->name }}</p>
-                        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ $activeLease->room->property->address }}, lantai {{ $activeLease->room->floor }}, {{ $activeLease->room->size ?? '-' }}</p>
-                        <dl class="mt-4 space-y-1.5 text-sm tabular-nums">
-                            <div class="flex justify-between"><dt class="text-slate-500">Sewa per bulan</dt><dd class="font-semibold">{{ $rp($activeLease->monthly_rent) }}</dd></div>
-                            <div class="flex justify-between"><dt class="text-slate-500">Deposit</dt><dd class="font-semibold">{{ $rp($activeLease->deposit_amount) }}</dd></div>
+                    {{-- Komposisi --}}
+                    <section class="kf-rise {{ $card }} lg:col-span-4" style="--d: 180ms">
+                        <h2 class="text-lg font-bold">Komposisi tagihan</h2>
+                        @if ($billedTotal > 0)<div x-ref="donut" class="mt-3"></div>@else<p class="mt-6 text-sm text-slate-500">Belum ada tagihan.</p>@endif
+                    </section>
+
+                    {{-- Laporan per kategori --}}
+                    <section class="kf-rise {{ $card }} lg:col-span-4" style="--d: 240ms">
+                        <h2 class="text-lg font-bold">Laporan per kategori</h2>
+                        <p class="text-sm text-slate-500">{{ $openTickets }} aktif, {{ $doneTickets }} selesai</p>
+                        @if ($tickets->isNotEmpty())<div x-ref="cats"></div>@else<p class="mt-6 text-sm text-slate-500">Belum ada laporan.</p>@endif
+                    </section>
+
+                    {{-- Masa sewa --}}
+                    <section class="kf-rise db-card relative overflow-hidden rounded-3xl bg-linear-to-br from-teal-600 via-teal-800 to-indigo-950 p-6 text-white lg:col-span-4" style="--d: 300ms">
+                        <span class="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">{{ $activeLease->status === 'active' ? 'Sewa aktif' : 'Menunggu persetujuan' }}</span>
+                        <p class="mt-5 text-5xl font-bold tabular-nums" data-count="{{ $stayDays }}">{{ $stayDays }}</p>
+                        <p class="text-sm text-white/70">hari sejak sewa dimulai</p>
+                        <dl class="mt-5 space-y-1.5 text-sm tabular-nums">
+                            <div class="flex justify-between"><dt class="text-white/70">Sewa per bulan</dt><dd class="font-semibold">{{ $rp($activeLease->monthly_rent) }}</dd></div>
+                            <div class="flex justify-between"><dt class="text-white/70">Deposit</dt><dd class="font-semibold">{{ $rp($activeLease->deposit_amount) }}</dd></div>
                         </dl>
-                        @if ($activeLease->status === 'pending' && $activeLease->booking_expires_at)
-                            <p class="mt-3 text-sm font-medium text-amber-600">Batas pengajuan {{ $activeLease->booking_expires_at->format('d M Y H:i') }} WIB</p>
-                        @endif
-                        <div class="mt-auto flex flex-wrap gap-2 pt-5">
-                            <a href="{{ route('rooms.show', $activeLease->room) }}" class="kf-tap rounded-full bg-slate-100 px-4 py-2 text-sm font-semibold dark:bg-white/10">Detail kamar</a>
+                        <div class="mt-5 flex flex-wrap gap-2">
+                            <a href="{{ route('rooms.show', $activeLease->room) }}" class="kf-tap rounded-full bg-white px-4 py-2 text-sm font-bold text-slate-900">Detail kamar</a>
                             @if ($activeLease->status === 'pending')
-                                <button type="button" @click="cancelModal = true" class="kf-tap rounded-full px-4 py-2 text-sm font-semibold text-rose-600">Batalkan pengajuan</button>
+                                <button type="button" @click="cancelModal = true" class="kf-tap rounded-full bg-white/10 px-4 py-2 text-sm font-semibold">Batalkan pengajuan</button>
                             @endif
                         </div>
                     </section>
-                </div>
 
-                {{-- Ringkasan --}}
-                <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                    @foreach ([
-                        ['Belum dibayar', (int) $due->sum('total_amount'), true, $due->count() . ' tagihan'],
-                        ['Sedang diverifikasi', (int) $invoices->where('status', 'pending_verification')->sum('total_amount'), true, $invoices->where('status', 'pending_verification')->count() . ' tagihan'],
-                        ['Sudah dibayar', (int) $paid->sum('total_amount'), true, $paid->count() . ' tagihan di kontrak ini'],
-                        ['Laporan aktif', $openTickets, false, 'dari ' . $tickets->count() . ' laporan'],
-                    ] as $i => [$label, $value, $isMoney, $note])
-                        <div class="kf-rise kf-lift rounded-3xl bg-white p-5 ring-1 ring-slate-900/5 dark:bg-slate-900 dark:ring-white/10" style="--d: {{ 180 + $i * 60 }}ms">
-                            <p class="text-sm font-medium text-slate-500 dark:text-slate-400">{{ $label }}</p>
-                            <p class="mt-2 text-xl font-bold tracking-tight tabular-nums sm:text-2xl" data-count="{{ $value }}" @if ($isMoney) data-rp @endif>{{ $isMoney ? $rp($value) : $value }}</p>
-                            <p class="mt-1 text-xs text-slate-500">{{ $note }}</p>
-                        </div>
-                    @endforeach
-                </div>
-
-                {{-- Grafik --}}
-                @if ($chart->isNotEmpty())
-                    <section class="kf-rise {{ $card }}" style="--d: 420ms" x-data="{ pick: {{ $chart->count() - 1 }} }">
-                        <h2 class="text-lg font-bold tracking-tight">Riwayat tagihan</h2>
-                        <p class="text-sm text-slate-500 dark:text-slate-400">Sentuh batang untuk melihat rincian.</p>
-                        <div class="mt-5 flex h-40 items-end gap-3">
-                            @foreach ($chart as $i => $inv)
-                                <button type="button" @mouseenter="pick = {{ $i }}" @focus="pick = {{ $i }}" @click="pick = {{ $i }}" class="flex h-full flex-1 flex-col justify-end gap-2" aria-label="{{ $inv->invoice_number }}, {{ $rp($inv->total_amount) }}">
-                                    <span class="kf-bar-col mx-auto block w-full max-w-14 rounded-xl {{ $statusMap[$inv->status][1] ?? 'bg-slate-400' }}" style="height: {{ max(6, round($inv->total_amount / $max * 80)) }}%; --d: {{ 500 + $i * 70 }}ms" :class="pick === {{ $i }} ? 'opacity-100' : 'opacity-40'"></span>
-                                    <span class="text-xs text-slate-500">{{ \Carbon\Carbon::create($inv->period_year, $inv->period_month, 1)->locale('id')->translatedFormat('M') }}</span>
-                                </button>
-                            @endforeach
-                        </div>
-                        @foreach ($chart as $i => $inv)
-                            <p x-show="pick === {{ $i }}" class="mt-4 text-sm"><span class="font-bold tabular-nums">{{ $rp($inv->total_amount) }}</span> <span class="text-slate-500">{{ $inv->invoice_number }}, {{ $statusMap[$inv->status][0] ?? $inv->status }}</span></p>
-                        @endforeach
+                    {{-- Aktivitas --}}
+                    <section class="kf-rise {{ $card }} lg:col-span-12" style="--d: 360ms">
+                        <h2 class="text-lg font-bold">Aktivitas terbaru</h2>
+                        <ol class="mt-4 space-y-1">
+                            @forelse ($events as $event)
+                                <li class="flex items-center gap-4 rounded-2xl px-3 py-3 transition-colors hover:bg-slate-500/10">
+                                    <span class="h-2.5 w-2.5 shrink-0 rounded-full {{ $event['dot'] }}"></span>
+                                    <span class="min-w-0 flex-1"><span class="block text-sm font-semibold">{{ $event['title'] }}</span><span class="block truncate text-sm text-slate-500">{{ $event['text'] }}</span></span>
+                                    <time class="shrink-0 text-xs text-slate-500">{{ $event['at']->locale('id')->diffForHumans() }}</time>
+                                </li>
+                            @empty
+                                <li class="text-sm text-slate-500">Belum ada aktivitas.</li>
+                            @endforelse
+                        </ol>
                     </section>
-                @endif
+                </div>
 
-                <div class="grid gap-4 lg:grid-cols-5">
+                <div x-show="tab === 'tagihan'" x-cloak x-transition:enter="transition duration-500 ease-out" x-transition:enter-start="opacity-0 translate-y-3">
                     {{-- Tagihan --}}
-                    <section class="kf-rise {{ $card }} lg:col-span-3" style="--d: 480ms">
+                    <section class="kf-rise {{ $card }}" style="--d: 480ms">
                         <div class="flex items-center justify-between">
                             <h2 class="text-lg font-bold tracking-tight">Tagihan sewa</h2>
                             @if (Route::has('tenant.invoices'))<a href="{{ route('tenant.invoices') }}" class="text-sm font-semibold text-teal-600">Lihat semua</a>@endif
@@ -238,9 +295,11 @@
                             @endforelse
                         </div>
                     </section>
+                </div>
 
+                <div x-show="tab === 'laporan'" x-cloak x-transition:enter="transition duration-500 ease-out" x-transition:enter-start="opacity-0 translate-y-3">
                     {{-- Laporan --}}
-                    <section class="kf-rise {{ $card }} lg:col-span-2" style="--d: 540ms">
+                    <section class="kf-rise {{ $card }}" style="--d: 540ms">
                         <div class="flex items-center justify-between">
                             <h2 class="text-lg font-bold tracking-tight">Laporan kerusakan</h2>
                             @if (Route::has('tenant.tickets'))<a href="{{ route('tenant.tickets') }}" class="text-sm font-semibold text-teal-600">Lihat semua</a>@endif
@@ -489,11 +548,91 @@
             init() {
                 setTimeout(() => {
                     this.ready = true;
-                    this.$nextTick(() => this.countUp());
+                    this.$nextTick(() => {
+                        this.countUp();
+                        this.draw();
+                    });
                 }, 450);
             },
 
             // Angka naik dari nol; nilai akhir sudah dirender server
+            tab: 'ringkasan',
+
+            // Sorotan halus mengikuti kursor di atas kartu
+            spot(event) {
+                const card = event.target.closest('.db-card');
+                if (!card) return;
+                const box = card.getBoundingClientRect();
+                card.style.setProperty('--x', `${event.clientX - box.left}px`);
+                card.style.setProperty('--y', `${event.clientY - box.top}px`);
+            },
+
+            draw() {
+                if (!window.ApexCharts || !window.kfDash) return;
+
+                const d = window.kfDash;
+                const money = (v) => 'Rp ' + this.formatRp(Math.round(v));
+                const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                const charts = [];
+
+                const make = (ref, options) => {
+                    if (!ref) return;
+                    const chart = new ApexCharts(ref, {
+                        ...options,
+                        theme: { mode: this.isDark ? 'dark' : 'light' },
+                        chart: {
+                            background: 'transparent',
+                            fontFamily: 'Plus Jakarta Sans, sans-serif',
+                            toolbar: { show: false },
+                            zoom: { enabled: false },
+                            animations: { enabled: !calm, easing: 'easeinout', speed: 1100 },
+                            ...options.chart,
+                        },
+                    });
+                    chart.render();
+                    charts.push(chart);
+                };
+
+                make(this.$refs.area, {
+                    chart: { type: 'area', height: 288 },
+                    series: [{ name: 'Ditagih', data: d.billed }, { name: 'Dibayar', data: d.paid }],
+                    colors: ['#818cf8', '#2dd4bf'],
+                    stroke: { curve: 'smooth', width: 3 },
+                    fill: { type: 'gradient', gradient: { opacityFrom: 0.4, opacityTo: 0.02 } },
+                    markers: { size: 4, strokeWidth: 0, hover: { size: 7 } },
+                    dataLabels: { enabled: false },
+                    legend: { show: false },
+                    grid: { borderColor: 'rgba(148,163,184,0.15)', strokeDashArray: 4 },
+                    xaxis: { categories: d.months, axisBorder: { show: false }, axisTicks: { show: false } },
+                    yaxis: { min: 0, labels: { formatter: (v) => (v / 1000000).toFixed(1).replace('.', ',') + ' jt' } },
+                    tooltip: { shared: true, intersect: false, y: { formatter: money } },
+                });
+
+                make(this.$refs.donut, {
+                    chart: { type: 'donut', height: 260 },
+                    series: d.parts,
+                    labels: ['Sewa', 'Utilitas', 'Denda'],
+                    colors: ['#14b8a6', '#818cf8', '#fb7185'],
+                    stroke: { width: 0 },
+                    dataLabels: { enabled: false },
+                    legend: { position: 'bottom' },
+                    plotOptions: { pie: { donut: { size: '74%', labels: { show: true, value: { formatter: (v) => money(v) }, total: { show: true, label: 'Total', formatter: (w) => money(w.globals.seriesTotals.reduce((a, b) => a + b, 0)) } } } } },
+                    tooltip: { y: { formatter: money } },
+                });
+
+                make(this.$refs.cats, {
+                    chart: { type: 'bar', height: 210 },
+                    series: [{ name: 'Laporan', data: d.catValues }],
+                    colors: ['#818cf8'],
+                    plotOptions: { bar: { horizontal: true, borderRadius: 8, barHeight: '45%' } },
+                    dataLabels: { enabled: false },
+                    grid: { show: false },
+                    xaxis: { categories: d.catLabels, labels: { show: false }, axisBorder: { show: false }, axisTicks: { show: false } },
+                });
+
+                this.$watch('isDark', (dark) => charts.forEach((c) => c.updateOptions({ theme: { mode: dark ? 'dark' : 'light' }, chart: { background: 'transparent' } })));
+            },
+
             countUp() {
                 if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
