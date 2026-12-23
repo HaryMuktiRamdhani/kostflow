@@ -1,15 +1,23 @@
 @php
     $user = auth()->user();
-    $dashboardUrl = $user
-        ? ($user->hasAnyRole(['super_admin', 'owner', 'staff']) ? url('/admin') : route('dashboard'))
-        : null;
+    $isAdmin = $user && $user->hasAnyRole(['super_admin', 'owner', 'staff']);
+    $dashboardUrl = $user ? ($isAdmin ? url('/admin') : route('dashboard')) : null;
 
-    // Halaman baru cukup ditambah di sini. Lebar navbar otomatis mengikuti.
-    $menu = [['label' => 'Katalog', 'icon' => 'home', 'url' => route('home'), 'active' => request()->routeIs('home')]];
+    $menu = [
+        ['label' => 'Katalog', 'icon' => 'home', 'url' => route('home'), 'active' => request()->routeIs('home')],
+        ['label' => 'Cara Sewa', 'icon' => 'compass', 'url' => route('guide'), 'active' => request()->routeIs('guide')],
+    ];
 
     if (request()->routeIs('rooms.show')) {
         $menu[] = ['label' => 'Detail Kamar', 'icon' => 'bed', 'url' => url()->current(), 'active' => true];
     }
+
+    if ($user && ! $isAdmin) {
+        $menu[] = ['label' => 'Tagihan', 'icon' => 'receipt', 'url' => route('dashboard').'#tagihan', 'active' => false];
+        $menu[] = ['label' => 'Laporan', 'icon' => 'wrench', 'url' => route('dashboard').'#tiket', 'active' => false];
+    }
+
+    $menu[] = ['label' => 'Bantuan', 'icon' => 'help', 'url' => route('help'), 'active' => request()->routeIs('help')];
 
     if ($user) {
         $menu[] = ['label' => 'Dashboard', 'icon' => 'grid', 'url' => $dashboardUrl, 'active' => request()->routeIs('dashboard')];
@@ -25,7 +33,11 @@
     // Ikon garis (gaya Lucide), ditanam langsung tanpa library
     $icons = [
         'home' => '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M9 21v-7h6v7"/>',
+        'compass' => '<circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
         'bed' => '<path d="M3 19V5M3 10h15a3 3 0 0 1 3 3v6M3 15h18M7 10v5"/>',
+        'receipt' => '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M8 15h5"/>',
+        'wrench' => '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/>',
+        'help' => '<circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
         'grid' => '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
         'moon' => '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/>',
         'sun' => '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/>',
@@ -33,7 +45,7 @@
         'login' => '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>',
         'register' => '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/>',
     ];
-    $svg = fn (string $name) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $icons[$name] . '</svg>';
+    $svg = fn (string $name) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$icons[$name].'</svg>';
 @endphp
 
 <header class="kf-nav" x-data="kfNav({{ $activeIndex }})" @scroll.window.passive="scrolled = window.scrollY > 24">
@@ -114,9 +126,7 @@
                     : 'opacity: 0';
             },
 
-            // Membuat peta pembiasan sesuai ukuran navbar: tepi kaca membelokkan latar belakang
             lens() {
-                // Safari dan Firefox belum mendukung filter SVG di backdrop-filter
                 if (!/Chrome\//.test(navigator.userAgent)) return;
 
                 const bar = this.$refs.bar;

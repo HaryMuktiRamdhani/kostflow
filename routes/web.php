@@ -12,6 +12,8 @@ use App\Http\Controllers\TenantDashboardController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [CatalogController::class, 'index'])->name('home');
+Route::view('/panduan', 'pages.panduan')->name('guide');
+Route::view('/bantuan', 'pages.bantuan')->name('help');
 Route::get('/rooms/{room}', [RoomController::class, 'show'])->name('rooms.show');
 Route::get('/verify/invoice/{invoiceNumber}', [InvoiceController::class, 'verify'])->name('invoices.verify');
 Route::post('/internal/cron/billing', CronBillingController::class)->name('cron.billing');
