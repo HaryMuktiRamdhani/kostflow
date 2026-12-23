@@ -14,9 +14,37 @@
     $guideUrl = Route::has('guide') ? route('guide') : url('/panduan');
     $helpUrl = Route::has('help') ? route('help') : url('/bantuan');
 
-    $avatarUrl = ($user && !empty($user->avatar_path) && Route::has('profile.avatar'))
-        ? route('profile.avatar', $user->id)
-        : null;
+    // Resolusi foto profil yang aman & anti-pecah di semua halaman
+    $avatarUrl = null;
+    if ($user && !empty($user->avatar_path)) {
+        $path = trim($user->avatar_path);
+
+        if (\Illuminate\Support\Str::startsWith($path, ['http://', 'https://', 'data:'])) {
+            $avatarUrl = $path;
+        } else {
+            try {
+                if (\Illuminate\Support\Facades\Storage::disk('local')->exists($path)) {
+                    $size = \Illuminate\Support\Facades\Storage::disk('local')->size($path);
+                    if ($size > 0 && $size <= 2 * 1024 * 1024) {
+                        $mime = \Illuminate\Support\Facades\Storage::disk('local')->mimeType($path) ?: 'image/jpeg';
+                        $bytes = \Illuminate\Support\Facades\Storage::disk('local')->get($path);
+                        $avatarUrl = 'data:' . $mime . ';base64,' . base64_encode($bytes);
+                    } elseif (Route::has('profile.avatar')) {
+                        $avatarUrl = route('profile.avatar', $user->id) . '?v=' . optional($user->updated_at)->timestamp;
+                    }
+                } elseif (\Illuminate\Support\Facades\Storage::disk('public')->exists($path)) {
+                    $avatarUrl = asset('storage/' . ltrim($path, '/')) . '?v=' . optional($user->updated_at)->timestamp;
+                } elseif (Route::has('profile.avatar')) {
+                    $avatarUrl = route('profile.avatar', $user->id) . '?v=' . optional($user->updated_at)->timestamp;
+                }
+            } catch (\Throwable $e) {
+                $avatarUrl = Route::has('profile.avatar')
+                    ? route('profile.avatar', $user->id) . '?v=' . optional($user->updated_at)->timestamp
+                    : null;
+            }
+        }
+    }
+
     $displayName = $user ? trim(explode(' ', $user->name)[0]) : '';
     $initials = $user
         ? collect(explode(' ', trim($user->name)))
@@ -164,13 +192,23 @@
                     aria-haspopup="menu"
                     aria-label="Menu profil"
                 >
-                    @if ($avatarUrl)
-                        <img src="{{ $avatarUrl }}" alt="{{ $user->name }}" class="kf-avatar-img">
-                    @else
-                        <span class="kf-avatar-fallback" aria-hidden="true">{{ $initials }}</span>
-                    @endif
-                    <span class="kf-profile-name">{{ $displayName }}</span>
-                    <span class="kf-chevron" :class="{ 'is-rot': profileOpen }">{!! $svg('chevron-down') !!}</span>
+                    <span class="kf-profile-top">
+                        @if ($avatarUrl)
+                            <img
+                                src="{{ $avatarUrl }}"
+                                alt="{{ $user->name }}"
+                                class="kf-avatar-img"
+                                onerror="this.style.display='none'; if(this.nextElementSibling){this.nextElementSibling.style.display='inline-flex';}"
+                            >
+                            <span class="kf-avatar-fallback" aria-hidden="true" style="display:none">{{ $initials }}</span>
+                        @else
+                            <span class="kf-avatar-fallback" aria-hidden="true">{{ $initials }}</span>
+                        @endif
+                    </span>
+                    <span class="kf-profile-label">
+                        <span class="kf-profile-name">{{ $displayName }}</span>
+                        <span class="kf-chevron" :class="{ 'is-rot': profileOpen }">{!! $svg('chevron-down') !!}</span>
+                    </span>
                 </button>
 
                 <div
@@ -187,7 +225,13 @@
                 >
                     <div class="kf-dd-head">
                         @if ($avatarUrl)
-                            <img src="{{ $avatarUrl }}" alt="{{ $user->name }}" class="kf-dd-avatar">
+                            <img
+                                src="{{ $avatarUrl }}"
+                                alt="{{ $user->name }}"
+                                class="kf-dd-avatar"
+                                onerror="this.style.display='none'; if(this.nextElementSibling){this.nextElementSibling.style.display='inline-flex';}"
+                            >
+                            <span class="kf-dd-avatar kf-dd-avatar-fb" aria-hidden="true" style="display:none">{{ $initials }}</span>
                         @else
                             <span class="kf-dd-avatar kf-dd-avatar-fb" aria-hidden="true">{{ $initials }}</span>
                         @endif
@@ -286,7 +330,13 @@
             @auth
                 <div class="kf-dd-head">
                     @if ($avatarUrl)
-                        <img src="{{ $avatarUrl }}" alt="{{ $user->name }}" class="kf-dd-avatar">
+                        <img
+                            src="{{ $avatarUrl }}"
+                            alt="{{ $user->name }}"
+                            class="kf-dd-avatar"
+                            onerror="this.style.display='none'; if(this.nextElementSibling){this.nextElementSibling.style.display='inline-flex';}"
+                        >
+                        <span class="kf-dd-avatar kf-dd-avatar-fb" aria-hidden="true" style="display:none">{{ $initials }}</span>
                     @else
                         <span class="kf-dd-avatar kf-dd-avatar-fb" aria-hidden="true">{{ $initials }}</span>
                     @endif
@@ -371,23 +421,35 @@
         align-items: center;
     }
 
-    .kf-profile-btn {
+    /* Sejajarkan vertikal tombol profil persis seperti item navbar lain (ikon di atas, teks di bawah) */
+    .kf-bar-desktop .kf-profile-btn {
+        display: inline-flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        cursor: pointer;
+        border: 0;
+        background: transparent;
+    }
+
+    .kf-bar-desktop .kf-profile-top {
+        width: 20px;
+        height: 20px;
         display: inline-flex;
         align-items: center;
-        gap: 0.45rem;
-        padding: 0.3rem 0.65rem 0.3rem 0.35rem;
-        border-radius: 999px;
-        cursor: pointer;
+        justify-content: center;
+        flex-shrink: 0;
     }
 
     .kf-avatar-img,
     .kf-avatar-fallback {
-        width: 1.75rem;
-        height: 1.75rem;
-        border-radius: 999px;
-        object-fit: cover;
+        width: 20px !important;
+        height: 20px !important;
+        border-radius: 999px !important;
+        object-fit: cover !important;
         flex-shrink: 0;
-        border: 1px solid rgba(255, 255, 255, 0.28);
+        border: 1.5px solid rgba(255, 255, 255, 0.38);
+        display: block;
     }
 
     .kf-avatar-fallback,
@@ -395,57 +457,81 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-size: 0.7rem;
+        font-size: 0.58rem;
         font-weight: 700;
+        line-height: 1;
         color: #fff;
         background: linear-gradient(135deg, #0d9488, #0f766e);
     }
 
-    .kf-profile-name {
-        max-width: 6.5rem;
+    .kf-dd-avatar-fb {
+        font-size: 0.85rem;
+    }
+
+    .kf-bar-desktop .kf-profile-label {
+        display: inline-flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 2px !important;
+        white-space: nowrap !important;
+        line-height: 1 !important;
+    }
+
+    .kf-bar-desktop .kf-profile-name {
+        max-width: 5.75rem;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-size: 0.8125rem;
-        font-weight: 600;
+        line-height: 1 !important;
     }
 
-    .kf-chevron svg {
-        width: 0.9rem;
-        height: 0.9rem;
+    .kf-bar-desktop .kf-chevron {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 11px !important;
+        height: 11px !important;
+        flex-shrink: 0;
+    }
+
+    .kf-bar-desktop .kf-chevron svg {
+        width: 11px !important;
+        height: 11px !important;
+        display: block;
         transition: transform 0.2s ease;
     }
 
-    .kf-chevron.is-rot svg {
+    .kf-bar-desktop .kf-chevron.is-rot svg {
         transform: rotate(180deg);
     }
 
     .kf-dropdown,
     .kf-mobile-drawer {
-        background: rgba(14, 18, 28, 0.78);
-        backdrop-filter: blur(22px) saturate(180%);
-        -webkit-backdrop-filter: blur(22px) saturate(180%);
+        background: rgba(12, 16, 26, 0.90);
+        backdrop-filter: blur(28px) saturate(180%);
+        -webkit-backdrop-filter: blur(28px) saturate(180%);
         border: 1px solid rgba(255, 255, 255, 0.16);
-        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        box-shadow: 0 22px 54px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.14);
         border-radius: 1.25rem;
         padding: 0.55rem;
-        color: rgba(255, 255, 255, 0.92);
+        color: rgba(255, 255, 255, 0.94);
     }
 
     html:not(.dark) .kf-dropdown,
     html:not(.dark) .kf-mobile-drawer {
-        background: rgba(255, 255, 255, 0.82);
+        background: rgba(255, 255, 255, 0.94);
         border-color: rgba(15, 23, 42, 0.12);
-        box-shadow: 0 18px 48px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.8);
-        color: rgba(15, 23, 42, 0.9);
+        box-shadow: 0 22px 54px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        color: rgba(15, 23, 42, 0.92);
     }
 
     .kf-dropdown {
         position: absolute;
-        top: calc(100% + 0.75rem);
-        right: 0;
+        top: calc(100% + 0.85rem);
+        right: -0.35rem;
         width: 15.5rem;
-        z-index: 60;
+        z-index: 80;
     }
 
     .kf-dd-head {
@@ -456,12 +542,13 @@
     }
 
     .kf-dd-avatar {
-        width: 2.25rem;
-        height: 2.25rem;
+        width: 2.35rem;
+        height: 2.35rem;
         border-radius: 999px;
         object-fit: cover;
         flex-shrink: 0;
-        border: 1px solid rgba(255, 255, 255, 0.25);
+        border: 1.5px solid rgba(255, 255, 255, 0.28);
+        display: block;
     }
 
     .kf-dd-meta {
@@ -470,7 +557,7 @@
 
     .kf-dd-name {
         margin: 0;
-        font-size: 0.84rem;
+        font-size: 0.85rem;
         font-weight: 700;
         white-space: nowrap;
         overflow: hidden;
