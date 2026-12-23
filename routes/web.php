@@ -17,7 +17,6 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [CatalogController::class, 'index'])->name('home');
 Route::get('/lokasi', [ExploreController::class, 'locations'])->name('locations');
 Route::get('/fasilitas', [ExploreController::class, 'facilities'])->name('facilities');
-Route::get('/favorit', [ExploreController::class, 'favorites'])->name('favorites');
 Route::view('/panduan', 'pages.panduan')->name('guide');
 Route::view('/bantuan', 'pages.bantuan')->name('help');
 Route::get('/rooms/{room}', [RoomController::class, 'show'])->name('rooms.show');
@@ -34,12 +33,13 @@ Route::get('/auth/github/callback', [GithubAuthController::class, 'callback'])->
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [TenantDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/favorit', [ExploreController::class, 'favorites'])->name('favorites');
     Route::get('/transaksi', [TenantDashboardController::class, 'invoices'])->name('tenant.invoices');
     Route::redirect('/tagihan', '/transaksi', 301);
     Route::get('/laporan', [TenantDashboardController::class, 'tickets'])->name('tenant.tickets');
     Route::post('/dashboard/tickets', [TenantDashboardController::class, 'storeTicket'])->name('tenant.tickets.store');
 
-    // Profil Customer
+    // Profil Customer (pakai customer.profile.edit agar tidak bentrok dengan routes/settings.php)
     Route::get('/profil', [ProfileController::class, 'edit'])->name('customer.profile.edit');
     Route::put('/profil', [ProfileController::class, 'updateProfile'])->name('profile.update');
     Route::put('/profil/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
