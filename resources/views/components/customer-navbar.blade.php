@@ -2,22 +2,19 @@
     $user = auth()->user();
     $isAdmin = $user && $user->hasAnyRole(['super_admin', 'owner', 'staff']);
     $dashboardUrl = $user ? ($isAdmin ? url('/admin') : route('dashboard')) : null;
+    $shortName = $user ? \Illuminate\Support\Str::words($user->name, 1, '') : '';
 
+    // Menu utama customer (berisi halaman yang enak dijelajahi)
     $menu = [
         ['label' => 'Katalog', 'icon' => 'home', 'url' => route('home'), 'active' => request()->routeIs('home')],
-        ['label' => 'Cara Sewa', 'icon' => 'compass', 'url' => route('guide'), 'active' => request()->routeIs('guide')],
+        ['label' => 'Lokasi', 'icon' => 'map', 'url' => route('locations'), 'active' => request()->routeIs('locations')],
+        ['label' => 'Fasilitas', 'icon' => 'sparkles', 'url' => route('facilities'), 'active' => request()->routeIs('facilities')],
+        ['label' => 'Favorit', 'icon' => 'heart', 'url' => route('favorites'), 'active' => request()->routeIs('favorites')],
     ];
 
     if (request()->routeIs('rooms.show')) {
         $menu[] = ['label' => 'Detail Kamar', 'icon' => 'bed', 'url' => url()->current(), 'active' => true];
     }
-
-    if ($user && ! $isAdmin) {
-        $menu[] = ['label' => 'Tagihan', 'icon' => 'receipt', 'url' => route('tenant.invoices'), 'active' => request()->routeIs('tenant.invoices')];
-        $menu[] = ['label' => 'Laporan', 'icon' => 'wrench', 'url' => route('tenant.tickets'), 'active' => request()->routeIs('tenant.tickets')];
-    }
-
-    $menu[] = ['label' => 'Bantuan', 'icon' => 'help', 'url' => route('help'), 'active' => request()->routeIs('help')];
 
     if ($user) {
         $menu[] = ['label' => 'Dashboard', 'icon' => 'grid', 'url' => $dashboardUrl, 'active' => request()->routeIs('dashboard')];
@@ -30,19 +27,48 @@
         }
     }
 
+    // Kategori Dropdown Profil
+    $dropdownGroups = [
+        [
+            'title' => 'Akun',
+            'items' => [
+                ['label' => 'Profil Saya', 'icon' => 'user', 'url' => route('profile.edit'), 'active' => request()->routeIs('profile.edit')],
+            ],
+        ],
+        [
+            'title' => 'Keuangan & Layanan',
+            'items' => [
+                ['label' => 'Transaksi', 'icon' => 'receipt', 'url' => route('tenant.invoices'), 'active' => request()->routeIs('tenant.invoices')],
+                ['label' => 'Laporan', 'icon' => 'wrench', 'url' => route('tenant.tickets'), 'active' => request()->routeIs('tenant.tickets')],
+            ],
+        ],
+        [
+            'title' => 'Panduan & Bantuan',
+            'items' => [
+                ['label' => 'Cara Sewa', 'icon' => 'compass', 'url' => route('guide'), 'active' => request()->routeIs('guide')],
+                ['label' => 'Bantuan', 'icon' => 'help', 'url' => route('help'), 'active' => request()->routeIs('help')],
+            ],
+        ],
+    ];
+
     $icons = [
         'home' => '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M9 21v-7h6v7"/>',
-        'compass' => '<circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
+        'map' => '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+        'sparkles' => '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="M19 3v4M21 5h-4"/>',
+        'heart' => '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .8-4.5 2-1.5-1.2-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7 7-7Z"/>',
         'bed' => '<path d="M3 19V5M3 10h15a3 3 0 0 1 3 3v6M3 15h18M7 10v5"/>',
+        'grid' => '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+        'user' => '<circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/>',
         'receipt' => '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M8 15h5"/>',
         'wrench' => '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/>',
+        'compass' => '<circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
         'help' => '<circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
-        'grid' => '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
         'moon' => '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/>',
         'sun' => '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/>',
         'logout' => '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
         'login' => '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>',
         'register' => '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/>',
+        'chevron' => '<path d="m6 9 6 6 6-6"/>',
         'menu' => '<path d="M4 7h16M4 12h16M4 17h16"/>',
         'close' => '<path d="M6 6l12 12M18 6 6 18"/>',
     ];
@@ -50,16 +76,122 @@
 @endphp
 
 <style>
-    .kf-mobile-actions,
-    .kf-mobile-drawer {
-        display: none;
+    /* Tombol Profile Pill & Dropdown Liquid Glass (Desktop) */
+    .kf-profile-wrap { position: relative; }
+    .kf-profile-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.25rem 0.65rem 0.25rem 0.25rem;
+        border-radius: 9999px;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        background: rgba(255, 255, 255, 0.25);
+        color: inherit;
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
     }
+    .dark .kf-profile-btn {
+        border-color: rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.06);
+        color: #f4f4f5;
+    }
+    .kf-profile-btn:hover { background: rgba(255, 255, 255, 0.42); }
+    .dark .kf-profile-btn:hover { background: rgba(255, 255, 255, 0.12); }
+    .kf-profile-btn:active { transform: scale(0.96); }
+    .kf-avatar {
+        width: 1.9rem;
+        height: 1.9rem;
+        border-radius: 9999px;
+        overflow: hidden;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.7rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #14b8a6, #0f766e);
+        color: #ffffff;
+        flex-shrink: 0;
+    }
+    .kf-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .kf-chev { width: 0.9rem; height: 0.9rem; opacity: 0.75; transition: transform 0.2s ease; }
+    .kf-chev.is-open { transform: rotate(180deg); }
+
+    .kf-profile-dropdown {
+        position: absolute;
+        right: 0;
+        top: calc(100% + 0.65rem);
+        width: 16.5rem;
+        padding: 0.55rem;
+        border-radius: 1.15rem;
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        background: rgba(255, 255, 255, 0.84);
+        backdrop-filter: blur(22px) saturate(180%);
+        -webkit-backdrop-filter: blur(22px) saturate(180%);
+        box-shadow: 0 20px 45px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+        z-index: 60;
+    }
+    .dark .kf-profile-dropdown {
+        border-color: rgba(255, 255, 255, 0.13);
+        background: rgba(13, 16, 23, 0.86);
+        box-shadow: 0 22px 48px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .kf-dd-head {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.55rem 0.65rem 0.65rem;
+        border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+        margin-bottom: 0.4rem;
+    }
+    .dark .kf-dd-head { border-bottom-color: rgba(255, 255, 255, 0.09); }
+    .kf-dd-name { font-size: 0.82rem; font-weight: 700; color: #0f172a; line-height: 1.2; }
+    .dark .kf-dd-name { color: #f8fafc; }
+    .kf-dd-email { font-size: 0.7rem; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 11rem; }
+    .dark .kf-dd-email { color: #94a3b8; }
+    .kf-dd-cat {
+        padding: 0.35rem 0.65rem 0.2rem;
+        font-size: 0.62rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #94a3b8;
+    }
+    .kf-dd-link {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        width: 100%;
+        padding: 0.52rem 0.65rem;
+        border-radius: 0.7rem;
+        font-size: 0.82rem;
+        font-weight: 500;
+        color: #27272a;
+        text-decoration: none;
+        background: transparent;
+        border: none;
+        text-align: left;
+        cursor: pointer;
+        transition: background-color 0.16s ease, color 0.16s ease;
+    }
+    .dark .kf-dd-link { color: #e4e4e7; }
+    .kf-dd-link svg { width: 1rem; height: 1rem; opacity: 0.8; flex-shrink: 0; }
+    .kf-dd-link:hover { background: rgba(15, 23, 42, 0.06); }
+    .dark .kf-dd-link:hover { background: rgba(255, 255, 255, 0.08); }
+    .kf-dd-link.is-active { background: rgba(13, 148, 136, 0.14); color: #0d9488; font-weight: 600; }
+    .dark .kf-dd-link.is-active { background: rgba(20, 184, 166, 0.2); color: #2dd4bf; }
+    .kf-dd-sep { height: 1px; margin: 0.35rem 0.4rem; background: rgba(15, 23, 42, 0.08); }
+    .dark .kf-dd-sep { background: rgba(255, 255, 255, 0.09); }
+    .kf-dd-danger { color: #e11d48; }
+    .dark .kf-dd-danger { color: #fb7185; }
+
+    /* Mobile default hidden */
+    .kf-mobile-actions,
+    .kf-mobile-drawer { display: none; }
 
     @media (max-width: 767px) {
-        .kf-nav {
-            padding-left: 0.75rem;
-            padding-right: 0.75rem;
-        }
+        .kf-nav { padding-left: 0.75rem; padding-right: 0.75rem; }
         .kf-bar {
             width: 100%;
             max-width: 100%;
@@ -69,28 +201,15 @@
         }
         .kf-brand span { display: inline !important; }
         .kf-menu, .kf-divider, .kf-desktop-only { display: none !important; }
-        .kf-mobile-actions {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.35rem;
-        }
+        .kf-mobile-actions { display: inline-flex; align-items: center; gap: 0.35rem; }
         .kf-icon-btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 2.35rem;
-            height: 2.35rem;
-            border-radius: 9999px;
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 2.35rem; height: 2.35rem; border-radius: 9999px;
             border: 1px solid rgba(15, 23, 42, 0.12);
-            background: rgba(255, 255, 255, 0.55);
-            color: #18181b;
-            transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
+            background: rgba(255, 255, 255, 0.55); color: #18181b;
+            transition: transform 0.15s ease, background-color 0.2s ease;
         }
-        .dark .kf-icon-btn {
-            border-color: rgba(255, 255, 255, 0.14);
-            background: rgba(255, 255, 255, 0.06);
-            color: #f4f4f5;
-        }
+        .dark .kf-icon-btn { border-color: rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.06); color: #f4f4f5; }
         .kf-icon-btn:active { transform: scale(0.93); }
         .kf-icon-btn svg { width: 1.15rem; height: 1.15rem; }
 
@@ -98,51 +217,36 @@
             display: block;
             margin: 0.5rem auto 0;
             width: 100%;
-            padding: 0.55rem;
+            max-height: 78vh;
+            overflow-y: auto;
+            padding: 0.6rem;
             border-radius: 1.25rem;
             border: 1px solid rgba(255, 255, 255, 0.45);
-            background: rgba(255, 255, 255, 0.82);
+            background: rgba(255, 255, 255, 0.86);
             backdrop-filter: blur(22px) saturate(180%);
             -webkit-backdrop-filter: blur(22px) saturate(180%);
-            box-shadow: 0 18px 40px rgba(15, 23, 42, 0.14);
+            box-shadow: 0 18px 40px rgba(15, 23, 42, 0.16);
         }
         .dark .kf-mobile-drawer {
             border-color: rgba(255, 255, 255, 0.12);
-            background: rgba(13, 16, 23, 0.86);
-            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+            background: rgba(13, 16, 23, 0.88);
+            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.5);
         }
-        .kf-mobile-list { display: flex; flex-direction: column; gap: 0.2rem; }
+        .kf-mobile-list { display: flex; flex-direction: column; gap: 0.15rem; }
         .kf-mobile-link {
-            display: flex;
-            align-items: center;
-            gap: 0.7rem;
-            width: 100%;
-            padding: 0.7rem 0.9rem;
-            border-radius: 0.85rem;
-            font-size: 0.9rem;
-            font-weight: 600;
-            color: #27272a;
-            text-decoration: none;
-            background: transparent;
-            border: none;
-            text-align: left;
-            transition: background-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
+            display: flex; align-items: center; gap: 0.7rem; width: 100%;
+            padding: 0.65rem 0.85rem; border-radius: 0.8rem;
+            font-size: 0.88rem; font-weight: 600; color: #27272a;
+            text-decoration: none; background: transparent; border: none; text-align: left;
         }
         .dark .kf-mobile-link { color: #e4e4e7; }
-        .kf-mobile-link svg { width: 1.15rem; height: 1.15rem; opacity: 0.82; flex-shrink: 0; }
-        .kf-mobile-link:active { transform: scale(0.985); }
-        .kf-mobile-link:hover { background: rgba(15, 23, 42, 0.06); }
-        .dark .kf-mobile-link:hover { background: rgba(255, 255, 255, 0.08); }
+        .kf-mobile-link svg { width: 1.1rem; height: 1.1rem; opacity: 0.82; flex-shrink: 0; }
         .kf-mobile-link.is-active { background: rgba(13, 148, 136, 0.14); color: #0d9488; }
         .dark .kf-mobile-link.is-active { background: rgba(20, 184, 166, 0.2); color: #2dd4bf; }
-        .kf-mobile-sep { height: 1px; margin: 0.35rem 0.5rem; background: rgba(15, 23, 42, 0.08); }
-        .dark .kf-mobile-sep { background: rgba(255, 255, 255, 0.1); }
-        .kf-mobile-danger { color: #e11d48; }
-        .dark .kf-mobile-danger { color: #fb7185; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .kf-icon-btn, .kf-mobile-link { transition: none !important; }
+        .kf-profile-btn, .kf-chev, .kf-dd-link, .kf-icon-btn { transition: none !important; }
     }
 </style>
 
@@ -150,8 +254,8 @@
     class="kf-nav"
     x-data="kfNav({{ $activeIndex }})"
     @scroll.window.passive="scrolled = window.scrollY > 24"
-    @keydown.escape.window="mobileOpen = false"
-    @click.outside="mobileOpen = false"
+    @keydown.escape.window="mobileOpen = false; profileOpen = false"
+    @click.outside="mobileOpen = false; profileOpen = false"
 >
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
         <filter id="kf-lens" x="0" y="0" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
@@ -193,15 +297,81 @@
         </button>
 
         @auth
-            <form method="POST" action="{{ route('logout') }}" class="kf-desktop-only">
-                @csrf
-                <button type="submit" class="kf-item kf-logout">{!! $svg('logout') !!}<span>Keluar</span></button>
-            </form>
+            {{-- Profile Pill + Liquid Glass Dropdown (Desktop) --}}
+            <div class="kf-profile-wrap kf-desktop-only">
+                <button
+                    type="button"
+                    class="kf-profile-btn"
+                    @click="profileOpen = !profileOpen"
+                    :aria-expanded="profileOpen.toString()"
+                    aria-label="Buka menu profil"
+                >
+                    <span class="kf-avatar">
+                        @if ($user->avatar_path)
+                            <img src="{{ route('profile.avatar', $user) }}?v={{ $user->updated_at?->timestamp }}" alt="{{ $user->name }}">
+                        @else
+                            {{ $user->initials() }}
+                        @endif
+                    </span>
+                    <span>{{ $shortName }}</span>
+                    <span class="kf-chev" :class="{ 'is-open': profileOpen }">{!! $svg('chevron') !!}</span>
+                </button>
+
+                <div
+                    class="kf-profile-dropdown"
+                    x-show="profileOpen"
+                    x-cloak
+                    x-transition:enter="transition ease-out duration-180"
+                    x-transition:enter-start="opacity-0 -translate-y-2 scale-95"
+                    x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                    x-transition:leave="transition ease-in duration-140"
+                    x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+                    x-transition:leave-end="opacity-0 -translate-y-2 scale-95"
+                >
+                    <div class="kf-dd-head">
+                        <span class="kf-avatar" style="width:2.3rem;height:2.3rem;">
+                            @if ($user->avatar_path)
+                                <img src="{{ route('profile.avatar', $user) }}?v={{ $user->updated_at?->timestamp }}" alt="{{ $user->name }}">
+                            @else
+                                {{ $user->initials() }}
+                            @endif
+                        </span>
+                        <div style="min-width:0;">
+                            <div class="kf-dd-name">{{ $user->name }}</div>
+                            <div class="kf-dd-email">{{ $user->email }}</div>
+                        </div>
+                    </div>
+
+                    @foreach ($dropdownGroups as $group)
+                        <div class="kf-dd-cat">{{ $group['title'] }}</div>
+                        @foreach ($group['items'] as $dItem)
+                            <a
+                                href="{{ $dItem['url'] }}"
+                                class="kf-dd-link {{ $dItem['active'] ? 'is-active' : '' }}"
+                                @click="profileOpen = false"
+                            >
+                                {!! $svg($dItem['icon']) !!}
+                                <span>{{ $dItem['label'] }}</span>
+                            </a>
+                        @endforeach
+                        <div class="kf-dd-sep"></div>
+                    @endforeach
+
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="kf-dd-link kf-dd-danger">
+                            {!! $svg('logout') !!}
+                            <span>Keluar</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
         @else
             <a href="{{ route('login') }}" class="kf-item kf-desktop-only">{!! $svg('login') !!}<span>Masuk</span></a>
             <a href="{{ route('register') }}" class="kf-item kf-register kf-desktop-only">{!! $svg('register') !!}<span>Daftar</span></a>
         @endauth
 
+        {{-- Kontrol Mobile --}}
         <div class="kf-mobile-actions">
             <button type="button" class="kf-icon-btn" @click="toggleTheme($event)" aria-label="Ganti tema">
                 <span x-show="!isDark">{!! $svg('moon') !!}</span>
@@ -220,6 +390,7 @@
         </div>
     </div>
 
+    {{-- Drawer Mobile --}}
     <div
         class="kf-mobile-drawer"
         x-show="mobileOpen"
@@ -232,37 +403,53 @@
         x-transition:leave-end="opacity-0 -translate-y-2 scale-95"
     >
         <nav class="kf-mobile-list" aria-label="Menu navigasi mobile">
+            @auth
+                <div class="kf-dd-head" style="margin-bottom:0.25rem;">
+                    <span class="kf-avatar" style="width:2.3rem;height:2.3rem;">
+                        @if ($user->avatar_path)
+                            <img src="{{ route('profile.avatar', $user) }}?v={{ $user->updated_at?->timestamp }}" alt="{{ $user->name }}">
+                        @else
+                            {{ $user->initials() }}
+                        @endif
+                    </span>
+                    <div style="min-width:0;">
+                        <div class="kf-dd-name">{{ $user->name }}</div>
+                        <div class="kf-dd-email">{{ $user->email }}</div>
+                    </div>
+                </div>
+            @endauth
+
+            <div class="kf-dd-cat">Jelajah</div>
             @foreach ($menu as $item)
-                <a
-                    href="{{ $item['url'] }}"
-                    @click="mobileOpen = false"
-                    class="kf-mobile-link {{ $item['active'] ? 'is-active' : '' }}"
-                    @if ($item['active']) aria-current="page" @endif
-                >
+                <a href="{{ $item['url'] }}" @click="mobileOpen = false" class="kf-mobile-link {{ $item['active'] ? 'is-active' : '' }}">
                     {!! $svg($item['icon']) !!}
                     <span>{{ $item['label'] }}</span>
                 </a>
             @endforeach
 
-            <div class="kf-mobile-sep"></div>
+            <div class="kf-dd-sep"></div>
 
             @auth
+                @foreach ($dropdownGroups as $group)
+                    <div class="kf-dd-cat">{{ $group['title'] }}</div>
+                    @foreach ($group['items'] as $dItem)
+                        <a href="{{ $dItem['url'] }}" @click="mobileOpen = false" class="kf-mobile-link {{ $dItem['active'] ? 'is-active' : '' }}">
+                            {!! $svg($dItem['icon']) !!}
+                            <span>{{ $dItem['label'] }}</span>
+                        </a>
+                    @endforeach
+                @endforeach
+                <div class="kf-dd-sep"></div>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
-                    <button type="submit" class="kf-mobile-link kf-mobile-danger">
+                    <button type="submit" class="kf-mobile-link kf-dd-danger">
                         {!! $svg('logout') !!}
                         <span>Keluar</span>
                     </button>
                 </form>
             @else
-                <a href="{{ route('login') }}" class="kf-mobile-link">
-                    {!! $svg('login') !!}
-                    <span>Masuk</span>
-                </a>
-                <a href="{{ route('register') }}" class="kf-mobile-link is-active">
-                    {!! $svg('register') !!}
-                    <span>Daftar Akun</span>
-                </a>
+                <a href="{{ route('login') }}" class="kf-mobile-link">{!! $svg('login') !!}<span>Masuk</span></a>
+                <a href="{{ route('register') }}" class="kf-mobile-link is-active">{!! $svg('register') !!}<span>Daftar Akun</span></a>
             @endauth
         </nav>
     </div>
@@ -275,6 +462,7 @@
             current: active,
             scrolled: window.scrollY > 24,
             mobileOpen: false,
+            profileOpen: false,
             pill: 'opacity: 0',
 
             init() {

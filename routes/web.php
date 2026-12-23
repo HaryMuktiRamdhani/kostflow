@@ -4,17 +4,25 @@ use App\Http\Controllers\AdminReportController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CronBillingController;
+use App\Http\Controllers\ExploreController;
 use App\Http\Controllers\GithubAuthController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\TenantDashboardController;
 use Illuminate\Support\Facades\Route;
 
+// Halaman Publik & Jelajah Customer
 Route::get('/', [CatalogController::class, 'index'])->name('home');
+Route::get('/lokasi', [ExploreController::class, 'locations'])->name('locations');
+Route::get('/fasilitas', [ExploreController::class, 'facilities'])->name('facilities');
+Route::get('/favorit', [ExploreController::class, 'favorites'])->name('favorites');
 Route::view('/panduan', 'pages.panduan')->name('guide');
 Route::view('/bantuan', 'pages.bantuan')->name('help');
 Route::get('/rooms/{room}', [RoomController::class, 'show'])->name('rooms.show');
+Route::get('/profil/avatar/{user}', [ProfileController::class, 'avatar'])->name('profile.avatar');
+
 Route::get('/verify/invoice/{invoiceNumber}', [InvoiceController::class, 'verify'])->name('invoices.verify');
 Route::post('/internal/cron/billing', CronBillingController::class)->name('cron.billing');
 
@@ -26,9 +34,16 @@ Route::get('/auth/github/callback', [GithubAuthController::class, 'callback'])->
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [TenantDashboardController::class, 'index'])->name('dashboard');
-    Route::get('/tagihan', [TenantDashboardController::class, 'invoices'])->name('tenant.invoices');
+    Route::get('/transaksi', [TenantDashboardController::class, 'invoices'])->name('tenant.invoices');
+    Route::redirect('/tagihan', '/transaksi', 301);
     Route::get('/laporan', [TenantDashboardController::class, 'tickets'])->name('tenant.tickets');
     Route::post('/dashboard/tickets', [TenantDashboardController::class, 'storeTicket'])->name('tenant.tickets.store');
+
+    // Profil Customer
+    Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profil', [ProfileController::class, 'updateProfile'])->name('profile.update');
+    Route::put('/profil/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+    Route::delete('/profil/avatar', [ProfileController::class, 'deleteAvatar'])->name('profile.avatar.delete');
 
     Route::post('/rooms/{room}/book', [BookingController::class, 'store'])->name('bookings.store');
     Route::post('/leases/{lease}/cancel', [BookingController::class, 'cancel'])->name('leases.cancel');
