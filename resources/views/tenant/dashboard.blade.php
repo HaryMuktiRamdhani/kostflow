@@ -4,9 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Dashboard Penyewa — KostFlow</title>
-    <link rel="icon" type="image/png" sizes="64x64" href="{{ asset('favicon.png') }}?v=2">
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}?v=2">
-
+    <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}?v=2">
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800" rel="stylesheet" />
 
@@ -35,14 +33,14 @@
 
 <div
     x-data="tenantDashboard()"
-    @keydown.escape.window="ticketModal = false; payModal = null"
+    @keydown.escape.window="ticketModal = false; payModal = null; cancelModal = false"
     class="min-h-screen"
 >
     {{-- Navbar --}}
     <header class="sticky top-0 z-40 border-b border-zinc-200/70 bg-white/80 backdrop-blur-xl dark:border-white/10 dark:bg-[#0D1017]/80">
         <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
             <a href="{{ route('home') }}" class="flex items-center gap-2.5">
-                <img src="{{ asset('images/kostflow-logo.png') }}" alt="KostFlow" class="h-9 w-9 object-contain">
+                <img src="{{ asset('images/kostflow-logo.png') }}?v=2" alt="KostFlow" class="h-8 w-8 object-contain">
                 <span class="text-lg font-bold tracking-tight">KostFlow</span>
             </a>
 
@@ -70,10 +68,11 @@
     </header>
 
     <main class="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+        {{-- Greeting --}}
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
                 <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">Halo, {{ $user->name }} 👋</h1>
-                <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Pantau kamar, tagihan sewa, kwitansi PDF, dan laporan perbaikanmu di sini.</p>
+                <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Pantau kamar, upload bukti transfer, cek catatan admin, dan laporkan perbaikan di sini.</p>
             </div>
             @if ($activeLease && $activeLease->status === 'active')
                 <button
@@ -86,6 +85,7 @@
             @endif
         </div>
 
+        {{-- Flash & Validation Errors --}}
         @if (session('success'))
             <div class="rounded-xl border border-emerald-500/30 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200">
                 {{ session('success') }}
@@ -94,6 +94,16 @@
         @if (session('error'))
             <div class="rounded-xl border border-rose-500/30 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800 dark:bg-rose-500/15 dark:text-rose-200">
                 {{ session('error') }}
+            </div>
+        @endif
+        @if ($errors->any())
+            <div class="rounded-xl border border-rose-500/30 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:bg-rose-500/15 dark:text-rose-200">
+                <p class="font-semibold">Periksa kembali isian kamu:</p>
+                <ul class="mt-1 list-disc space-y-0.5 pl-5 text-xs">
+                    @foreach ($errors->all() as $err)
+                        <li>{{ $err }}</li>
+                    @endforeach
+                </ul>
             </div>
         @endif
 
@@ -108,13 +118,13 @@
                 </a>
             </div>
         @else
-            {{-- Kartu Fokus Sewa --}}
+            {{-- Kartu Fokus Sewa Aktif / Pending --}}
             <section class="rounded-2xl border border-teal-500/25 bg-linear-to-br from-teal-600 to-emerald-700 p-6 text-white shadow-lg shadow-teal-900/15 dark:from-teal-600/90 dark:to-zinc-900">
                 <div class="flex flex-wrap items-start justify-between gap-4">
                     <div>
                         <span class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide">
-                            <span class="h-1.5 w-1.5 rounded-full {{ $activeLease->status === 'active' ? 'bg-emerald-300' : 'animate-pulse bg-amber-300' }}"></span>
-                            {{ $activeLease->status === 'active' ? 'Sewa Aktif' : 'Menunggu Konfirmasi / Pembayaran' }}
+                            <span class="h-1.5 w-1.5 rounded-full {{ $activeLease->status === 'active' ? 'bg-emerald-300' : 'bg-amber-300' }}"></span>
+                            {{ $activeLease->status === 'active' ? 'Sewa Aktif' : 'Menunggu Pembayaran / Persetujuan' }}
                         </span>
                         <h2 class="mt-3 text-2xl font-extrabold tracking-tight">
                             {{ $activeLease->room->property->name }} — Kamar {{ $activeLease->room->room_number }}
@@ -123,45 +133,53 @@
                             {{ $activeLease->room->property->address }} · Lt. {{ $activeLease->room->floor }} ({{ $activeLease->room->size ?? '-' }})
                         </p>
                         @if ($activeLease->status === 'pending' && $activeLease->booking_expires_at)
-                            <p class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-black/20 px-3 py-1 text-xs font-medium text-amber-200">
-                                Batas waktu: {{ $activeLease->booking_expires_at->timezone('Asia/Jakarta')->format('d M Y, H:i') }} WIB
+                            <p class="mt-2 inline-block rounded-lg bg-amber-400/20 px-2.5 py-1 text-xs font-semibold text-amber-100">
+                                Batas pengajuan: {{ $activeLease->booking_expires_at->format('d M Y H:i') }} WIB
                             </p>
                         @endif
-                    </div>
-                    <div class="space-y-2 text-right">
-                        <div class="rounded-xl bg-white/15 px-4 py-3 backdrop-blur-sm">
-                            <p class="text-[11px] font-medium text-teal-100">Sewa per bulan</p>
-                            <p class="text-xl font-extrabold tabular-nums">
-                                Rp {{ number_format($activeLease->monthly_rent, 0, ',', '.') }}
-                            </p>
-                            <p class="mt-0.5 text-[11px] text-teal-100">
-                                Deposit: Rp {{ number_format($activeLease->deposit_amount, 0, ',', '.') }}
-                            </p>
-                        </div>
-                        @if ($activeLease->status === 'pending')
-                            <form method="POST" action="{{ route('bookings.cancel', $activeLease) }}" onsubmit="return confirm('Batalkan pengajuan sewa kamar ini? Kamar akan dilepas kembali.')">
-                                @csrf
-                                <button type="submit" class="w-full rounded-xl bg-rose-500/90 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-rose-600">
+
+                        <div class="mt-4 flex flex-wrap gap-2">
+                            <a href="{{ route('rooms.show', $activeLease->room) }}" class="rounded-lg bg-white/15 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/25">
+                                Lihat Detail Kamar
+                            </a>
+                            @if ($activeLease->status === 'pending')
+                                <button type="button" @click="cancelModal = true" class="rounded-lg bg-rose-500/80 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-600">
                                     Batalkan Pengajuan
                                 </button>
-                            </form>
-                        @endif
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="rounded-xl bg-white/15 px-4 py-3 text-right backdrop-blur-sm">
+                        <p class="text-[11px] font-medium text-teal-100">Sewa per bulan</p>
+                        <p class="text-xl font-extrabold tabular-nums">
+                            Rp {{ number_format($activeLease->monthly_rent, 0, ',', '.') }}
+                        </p>
+                        <p class="mt-0.5 text-[11px] text-teal-100">
+                            Deposit: Rp {{ number_format($activeLease->deposit_amount, 0, ',', '.') }}
+                        </p>
                     </div>
                 </div>
             </section>
 
+            {{-- Grid Tagihan & Tiket --}}
             <div class="grid gap-6 lg:grid-cols-12">
+                {{-- Daftar Invoice --}}
                 <section class="lg:col-span-7">
                     <div class="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#141923]">
                         <h3 class="text-base font-bold">Tagihan Sewa</h3>
                         <div class="mt-4 space-y-3">
                             @forelse ($invoices as $inv)
                                 @php
+                                    $latestPayment = $inv->payments()->latest('id')->first();
+                                    $adminNote = $latestPayment?->gateway_payload['admin_note'] ?? null;
+                                    $decision = $latestPayment?->gateway_payload['decision'] ?? null;
+                                    $reviewedAt = $latestPayment?->gateway_payload['reviewed_at'] ?? null;
                                     $badge = match ($inv->status) {
                                         'paid' => ['bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300', 'Lunas'],
                                         'overdue' => ['bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300', 'Terlambat'],
+                                        'pending_verification' => ['bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300', 'Menunggu Verifikasi'],
                                         'cancelled' => ['bg-zinc-200 text-zinc-600 dark:bg-white/10 dark:text-zinc-400', 'Dibatalkan'],
-                                        'pending_verification' => ['bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300', 'Verifikasi'],
                                         default => ['bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300', 'Belum Lunas'],
                                     };
                                 @endphp
@@ -187,6 +205,22 @@
                                         </p>
                                     </div>
 
+                                    {{-- Catatan Admin (Disetujui / Ditolak) --}}
+                                    @if ($adminNote && $decision === 'rejected' && in_array($inv->status, ['unpaid', 'overdue']))
+                                        <div class="mt-3 rounded-lg border border-rose-500/30 bg-rose-50 p-3 text-xs text-rose-800 dark:bg-rose-500/10 dark:text-rose-200">
+                                            <p class="font-bold">Bukti transfer sebelumnya ditolak admin:</p>
+                                            <p class="mt-0.5">{{ $adminNote }}</p>
+                                            @if ($reviewedAt)
+                                                <p class="mt-1 text-[10.5px] opacity-75">Diperiksa: {{ $reviewedAt }}</p>
+                                            @endif
+                                        </div>
+                                    @elseif ($adminNote && $decision === 'approved' && $inv->status === 'paid')
+                                        <div class="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-50 p-3 text-xs text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
+                                            <p class="font-bold">Catatan verifikasi admin:</p>
+                                            <p class="mt-0.5">{{ $adminNote }}</p>
+                                        </div>
+                                    @endif
+
                                     <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-3 dark:border-white/10">
                                         <a
                                             href="{{ route('invoices.pdf', $inv) }}"
@@ -194,13 +228,32 @@
                                         >
                                             Unduh PDF + QR
                                         </a>
+
+                                        @if ($latestPayment && $latestPayment->proof_path)
+                                            <a
+                                                href="{{ route('payments.proof', $latestPayment) }}"
+                                                target="_blank"
+                                                class="rounded-lg border border-sky-500/30 bg-sky-50 px-3 py-1.5 text-[11.5px] font-semibold text-sky-700 transition hover:bg-sky-100 dark:bg-sky-500/15 dark:text-sky-300"
+                                            >
+                                                Lihat Bukti
+                                            </a>
+                                        @endif
+
                                         @if (in_array($inv->status, ['unpaid', 'overdue']))
                                             <button
                                                 type="button"
-                                                @click="openPayModal('{{ route('invoices.pay', $inv) }}', '{{ $inv->invoice_number }}', '{{ number_format($inv->total_amount, 0, ',', '.') }}')"
+                                                @click="openPayModal('{{ route('invoices.upload-proof', $inv) }}', '{{ route('invoices.pay', $inv) }}', '{{ $inv->invoice_number }}', {{ (int) $inv->total_amount }})"
                                                 class="rounded-lg bg-teal-600 px-3 py-1.5 text-[11.5px] font-semibold text-white transition hover:bg-teal-700 active:scale-95 dark:bg-teal-500 dark:text-zinc-950 dark:hover:bg-teal-400"
                                             >
-                                                Bayar Sekarang
+                                                {{ $decision === 'rejected' ? 'Upload Ulang Bukti' : 'Bayar / Upload Bukti' }}
+                                            </button>
+                                        @elseif ($inv->status === 'pending_verification')
+                                            <button
+                                                type="button"
+                                                @click="openPayModal('{{ route('invoices.upload-proof', $inv) }}', '{{ route('invoices.pay', $inv) }}', '{{ $inv->invoice_number }}', {{ (int) $inv->total_amount }})"
+                                                class="rounded-lg border border-amber-500/40 bg-amber-50 px-3 py-1.5 text-[11.5px] font-semibold text-amber-700 transition hover:bg-amber-100 dark:bg-amber-500/15 dark:text-amber-300"
+                                            >
+                                                Ganti Bukti
                                             </button>
                                         @endif
                                     </div>
@@ -212,6 +265,7 @@
                     </div>
                 </section>
 
+                {{-- Riwayat Tiket Kerusakan --}}
                 <section class="lg:col-span-5">
                     <div class="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#141923]">
                         <h3 class="text-base font-bold">Laporan Kerusakan</h3>
@@ -244,34 +298,119 @@
         @endif
     </main>
 
-    {{-- Modal Bayar Tagihan (Sandbox) --}}
+    {{-- Modal Bayar / Upload Bukti Transfer --}}
     <div
         x-show="payModal !== null"
         x-cloak
         x-transition.opacity.duration.200ms
         @click.self="payModal = null"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
     >
         <div
             x-show="payModal !== null"
-            x-transition.scale.origin.center.duration.200ms
-            class="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#141923]"
+            class="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#141923]"
         >
             <div class="mb-4 flex items-center justify-between">
                 <div>
                     <p class="font-mono text-xs font-semibold text-teal-600 dark:text-teal-400" x-text="payModal?.number"></p>
-                    <h3 class="text-lg font-bold">Pilih Metode Bayar</h3>
+                    <h3 class="text-lg font-bold">Pembayaran Tagihan</h3>
                 </div>
                 <button type="button" @click="payModal = null" class="rounded-lg px-2 py-1 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/10">✕</button>
             </div>
 
-            <div class="mb-4 rounded-xl bg-zinc-50 p-3.5 text-center dark:bg-white/5">
-                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Total Pembayaran (Sandbox)</p>
-                <p class="mt-0.5 text-2xl font-extrabold tabular-nums text-teal-600 dark:text-teal-400" x-text="'Rp ' + (payModal?.total || '0')"></p>
+            {{-- Tab --}}
+            <div class="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-zinc-100 p-1 text-xs font-semibold dark:bg-white/5">
+                <button
+                    type="button"
+                    @click="payTab = 'manual'"
+                    :class="payTab === 'manual' ? 'bg-white text-zinc-900 shadow-sm dark:bg-teal-500 dark:text-zinc-950' : 'text-zinc-500 dark:text-zinc-400'"
+                    class="rounded-lg py-2 transition"
+                >
+                    Upload Bukti Transfer
+                </button>
+                <button
+                    type="button"
+                    @click="payTab = 'sandbox'"
+                    :class="payTab === 'sandbox' ? 'bg-white text-zinc-900 shadow-sm dark:bg-teal-500 dark:text-zinc-950' : 'text-zinc-500 dark:text-zinc-400'"
+                    class="rounded-lg py-2 transition"
+                >
+                    Simulasi Sandbox
+                </button>
             </div>
 
-            <form :action="payModal?.url" method="POST" class="space-y-2.5">
+            {{-- Tab 1: Upload Bukti Manual --}}
+            <form
+                x-show="payTab === 'manual'"
+                :action="payModal?.uploadUrl"
+                method="POST"
+                enctype="multipart/form-data"
+                class="space-y-3.5"
+                @submit="if (!confirm('Kirim bukti transfer ini untuk diverifikasi admin? Pastikan data dan file sudah benar.')) { $event.preventDefault(); }"
+            >
                 @csrf
+                <div class="rounded-xl bg-zinc-50 p-3 text-xs dark:bg-white/5">
+                    <p class="text-zinc-500 dark:text-zinc-400">Nominal tagihan</p>
+                    <p class="text-lg font-extrabold tabular-nums text-teal-600 dark:text-teal-400" x-text="'Rp ' + formatRp(payModal?.total || 0)"></p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold">Bank Pengirim</label>
+                        <select name="sender_bank" required class="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs dark:border-white/10 dark:bg-[#0D1017]">
+                            <option value="BCA">BCA</option>
+                            <option value="BRI">BRI</option>
+                            <option value="BNI">BNI</option>
+                            <option value="Mandiri">Mandiri</option>
+                            <option value="BSI">BSI</option>
+                            <option value="SeaBank">SeaBank</option>
+                            <option value="Jago">Bank Jago</option>
+                            <option value="E-Wallet">E-Wallet / QRIS</option>
+                            <option value="Lainnya">Lainnya</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold">Tanggal Transfer</label>
+                        <input type="date" name="transfer_date" required max="{{ now()->toDateString() }}" value="{{ now()->toDateString() }}" class="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs dark:border-white/10 dark:bg-white/5">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="mb-1 block text-xs font-semibold">Nama Pemilik Rekening Pengirim</label>
+                    <input type="text" name="sender_name" required placeholder="Sesuai buku tabungan / mutasi" value="{{ old('sender_name', $user->name) }}" class="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm dark:border-white/10 dark:bg-white/5">
+                </div>
+
+                <div>
+                    <label class="mb-1 block text-xs font-semibold">Nominal yang Ditransfer (Rp)</label>
+                    <input type="number" name="transfer_amount" required min="1000" :value="payModal?.total || 0" class="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm tabular-nums dark:border-white/10 dark:bg-white/5">
+                </div>
+
+                <div>
+                    <label class="mb-1 block text-xs font-semibold">File Bukti Transfer (JPG/PNG/WEBP/PDF, maks. 4 MB)</label>
+                    <input type="file" name="proof_file" required accept=".jpg,.jpeg,.png,.webp,.pdf" class="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-teal-600 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-white dark:border-white/10 dark:bg-white/5">
+                </div>
+
+                <div>
+                    <label class="mb-1 block text-xs font-semibold">Catatan Tambahan (Opsional)</label>
+                    <textarea name="tenant_note" rows="2" placeholder="Contoh: Transfer dari rekening orang tua." class="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs dark:border-white/10 dark:bg-white/5"></textarea>
+                </div>
+
+                <label class="flex items-start gap-2 rounded-xl border border-zinc-200 p-2.5 text-[11.5px] dark:border-white/10">
+                    <input type="checkbox" name="confirm_accuracy" value="1" required class="mt-0.5 accent-teal-600">
+                    <span>Saya menyatakan bukti transfer yang diunggah asli dan sesuai dengan data di atas.</span>
+                </label>
+
+                <button type="submit" class="w-full rounded-xl bg-teal-600 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-700 active:scale-[0.98]">
+                    Kirim Bukti untuk Verifikasi
+                </button>
+            </form>
+
+            {{-- Tab 2: Simulasi Sandbox --}}
+            <form x-show="payTab === 'sandbox'" :action="payModal?.sandboxUrl" method="POST" class="space-y-2.5">
+                @csrf
+                <div class="mb-2 rounded-xl bg-zinc-50 p-3 text-center dark:bg-white/5">
+                    <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Total Pembayaran (Sandbox)</p>
+                    <p class="mt-0.5 text-2xl font-extrabold tabular-nums text-teal-600 dark:text-teal-400" x-text="'Rp ' + formatRp(payModal?.total || 0)"></p>
+                </div>
                 <label class="flex cursor-pointer items-center justify-between rounded-xl border border-zinc-200 p-3 transition hover:border-teal-500 dark:border-white/10">
                     <span class="text-sm font-semibold">QRIS Instan</span>
                     <input type="radio" name="method" value="qris" checked class="accent-teal-600">
@@ -284,13 +423,34 @@
                     <span class="text-sm font-semibold">Transfer Bank</span>
                     <input type="radio" name="method" value="transfer" class="accent-teal-600">
                 </label>
-
-                <button type="submit" class="mt-3 w-full rounded-xl bg-teal-600 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-700 active:scale-[0.98] dark:bg-teal-500 dark:text-zinc-950">
+                <button type="submit" class="mt-2 w-full rounded-xl bg-teal-600 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-700">
                     Konfirmasi Bayar (Simulasi)
                 </button>
             </form>
         </div>
     </div>
+
+    {{-- Modal Konfirmasi Batalkan Pengajuan Sewa --}}
+    @if ($activeLease && $activeLease->status === 'pending')
+        <div
+            x-show="cancelModal"
+            x-cloak
+            @click.self="cancelModal = false"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+        >
+            <div class="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#141923]">
+                <h3 class="text-lg font-bold">Batalkan Pengajuan Sewa?</h3>
+                <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+                    Pengajuan kamar <strong>{{ $activeLease->room->room_number }}</strong> akan dibatalkan dan kamar kembali tersedia untuk penyewa lain.
+                </p>
+                <form method="POST" action="{{ route('leases.cancel', $activeLease) }}" class="mt-5 flex justify-end gap-2">
+                    @csrf
+                    <button type="button" @click="cancelModal = false" class="rounded-xl border border-zinc-200 px-4 py-2 text-xs font-semibold dark:border-white/10">Kembali</button>
+                    <button type="submit" class="rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700">Ya, Batalkan</button>
+                </form>
+            </div>
+        </div>
+    @endif
 
     {{-- Modal Lapor Kerusakan --}}
     <div
@@ -300,11 +460,7 @@
         @click.self="ticketModal = false"
         class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
     >
-        <div
-            x-show="ticketModal"
-            x-transition.scale.origin.center.duration.200ms
-            class="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#141923]"
-        >
+        <div class="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#141923]">
             <div class="mb-4 flex items-center justify-between">
                 <h3 class="text-lg font-bold">Lapor Kerusakan Kamar</h3>
                 <button type="button" @click="ticketModal = false" class="rounded-lg px-2 py-1 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/10">✕</button>
@@ -354,10 +510,16 @@
     function tenantDashboard() {
         return {
             ticketModal: false,
+            cancelModal: false,
             payModal: null,
+            payTab: 'manual',
             isDark: document.documentElement.classList.contains('dark'),
-            openPayModal(url, number, total) {
-                this.payModal = { url, number, total };
+            openPayModal(uploadUrl, sandboxUrl, number, total) {
+                this.payTab = 'manual';
+                this.payModal = { uploadUrl, sandboxUrl, number, total };
+            },
+            formatRp(num) {
+                return Number(num || 0).toLocaleString('id-ID');
             },
             toggleTheme(event) {
                 const nextDark = !this.isDark;

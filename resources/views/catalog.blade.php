@@ -304,26 +304,34 @@
                                         <span class="rounded-md bg-zinc-100 px-2 py-0.5 text-[10.5px] text-zinc-600 dark:bg-white/10 dark:text-zinc-300" x-text="fac"></span>
                                     </template>
                                 </div>
-                                <div class="mt-3 flex items-center justify-between">
+                                <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
                                     <span class="text-sm font-bold tabular-nums text-teal-600 dark:text-teal-400" x-text="formatRp(room.monthly_price) + '/bln'"></span>
-                                    <template x-if="room.status === 'available'">
-                                        @auth
-                                            <button
-                                                type="button"
-                                                @click="openBookingModal(selectedProperty, room)"
-                                                class="rounded-lg bg-teal-600 px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-teal-700 active:scale-95 dark:bg-teal-500 dark:text-zinc-950"
-                                            >
-                                                Ajukan Sewa
-                                            </button>
-                                        @else
-                                            <a
-                                                href="{{ route('register') }}"
-                                                class="rounded-lg bg-teal-600 px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-teal-700 dark:bg-teal-500 dark:text-zinc-950"
-                                            >
-                                                Ajukan Sewa
-                                            </a>
-                                        @endauth
-                                    </template>
+                                    <div class="flex items-center gap-1.5">
+                                        <a
+                                            :href="'/rooms/' + room.id"
+                                            class="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-700 transition hover:bg-zinc-100 dark:border-white/10 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10"
+                                        >
+                                            Detail &amp; Galeri
+                                        </a>
+                                        <template x-if="room.status === 'available'">
+                                            @auth
+                                                <button
+                                                    type="button"
+                                                    @click="openBookingModal(selectedProperty, room)"
+                                                    class="rounded-lg bg-teal-600 px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-teal-700 active:scale-95 dark:bg-teal-500 dark:text-zinc-950"
+                                                >
+                                                    Ajukan Sewa
+                                                </button>
+                                            @else
+                                                <a
+                                                    href="{{ route('register') }}"
+                                                    class="rounded-lg bg-teal-600 px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-teal-700 dark:bg-teal-500 dark:text-zinc-950"
+                                                >
+                                                    Ajukan Sewa
+                                                </a>
+                                            @endauth
+                                        </template>
+                                    </div>
                                 </div>
                             </div>
                         </template>
