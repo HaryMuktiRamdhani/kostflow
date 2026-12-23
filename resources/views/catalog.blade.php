@@ -27,13 +27,6 @@
         body {
             font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
         }
-        ::view-transition-old(root),
-        ::view-transition-new(root) {
-            animation: none;
-            mix-blend-mode: normal;
-        }
-        ::view-transition-old(root) { z-index: 1; }
-        ::view-transition-new(root) { z-index: 9999; }
         [x-cloak] { display: none !important; }
     </style>
 </head>
@@ -44,57 +37,11 @@
     @keydown.escape.window="bookingModal = null; selectedProperty = null"
     class="min-h-screen"
 >
-    {{-- Sticky Glass Navbar --}}
-    <header class="sticky top-0 z-40 border-b border-zinc-200/70 bg-white/80 backdrop-blur-xl dark:border-white/10 dark:bg-[#0D1017]/80">
-        <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-            <a href="{{ url('/') }}" class="flex items-center gap-2.5">
-                <img
-                    src="{{ asset('images/kostflow-logo.png') }}"
-                    alt="KostFlow"
-                    class="h-9 w-9 object-contain"
-                >
-                <span class="text-lg font-bold tracking-tight">KostFlow</span>
-            </a>
-
-            <div class="flex items-center gap-2 sm:gap-3">
-                <button
-                    type="button"
-                    @click="toggleTheme($event)"
-                    aria-label="Ganti tema"
-                    class="flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-200 bg-white text-zinc-600 transition hover:bg-zinc-100 active:scale-95 dark:border-white/10 dark:bg-white/5 dark:text-zinc-300 dark:hover:bg-white/10"
-                >
-                    <span x-show="!isDark">🌙</span>
-                    <span x-show="isDark" x-cloak>☀️</span>
-                </button>
-
-                @auth
-                    <a
-                        href="{{ auth()->user()->hasAnyRole(['super_admin', 'owner', 'staff']) ? url('/admin') : url('/dashboard') }}"
-                        class="rounded-xl bg-teal-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-teal-700 active:scale-[0.98] dark:bg-teal-500 dark:text-zinc-950 dark:hover:bg-teal-400"
-                    >
-                        Dashboard
-                    </a>
-                @else
-                    <a
-                        href="{{ route('login') }}"
-                        class="rounded-xl px-3.5 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-white/10"
-                    >
-                        Masuk
-                    </a>
-                    <a
-                        href="{{ route('register') }}"
-                        class="rounded-xl bg-teal-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-teal-700 active:scale-[0.98] dark:bg-teal-500 dark:text-zinc-950 dark:hover:bg-teal-400"
-                    >
-                        Daftar
-                    </a>
-                @endauth
-            </div>
-        </div>
-    </header>
+    <x-customer-navbar />
 
     {{-- Flash & Validation Messages --}}
     @if (session('error') || session('success') || $errors->any())
-        <div class="mx-auto max-w-6xl space-y-2 px-4 pt-5 sm:px-6">
+        <div class="mx-auto max-w-6xl space-y-2 px-4 pt-24 sm:px-6 sm:pt-28">
             @if (session('error'))
                 <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
                     {{ session('error') }}
@@ -114,7 +61,7 @@
     @endif
 
     {{-- Hero & Search Bar --}}
-    <section class="mx-auto max-w-6xl px-4 pb-8 pt-12 sm:px-6 sm:pt-16">
+    <section class="mx-auto max-w-6xl px-4 pb-8 sm:px-6 {{ session('error') || session('success') || $errors->any() ? 'pt-8' : 'pt-28 sm:pt-36' }}">
         <div class="max-w-2xl">
             <span class="inline-flex items-center gap-2 rounded-full border border-teal-500/25 bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700 dark:bg-teal-500/10 dark:text-teal-300">
                 <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-teal-500"></span>

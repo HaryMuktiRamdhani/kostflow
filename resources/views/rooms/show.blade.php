@@ -32,30 +32,9 @@
     @keydown.escape.window="bookingModal = false; lightboxOpen = false"
     class="min-h-screen"
 >
-    <header class="sticky top-0 z-40 border-b border-zinc-200/70 bg-white/80 backdrop-blur-xl dark:border-white/10 dark:bg-[#0D1017]/80">
-        <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-            <a href="{{ route('home') }}" class="flex items-center gap-2.5">
-                <img src="{{ asset('images/kostflow-logo.png') }}?v=2" alt="KostFlow" class="h-8 w-8 object-contain">
-                <span class="text-lg font-bold tracking-tight">KostFlow</span>
-            </a>
-            <div class="flex items-center gap-2">
-                <a href="{{ route('home') }}" class="rounded-xl px-3 py-2 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/10">
-                    ← Kembali ke Katalog
-                </a>
-                @auth
-                    <a href="{{ auth()->user()->hasAnyRole(['super_admin', 'owner', 'staff']) ? url('/admin') : route('dashboard') }}" class="rounded-xl bg-teal-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-700">
-                        Dashboard
-                    </a>
-                @else
-                    <a href="{{ route('login') }}" class="rounded-xl bg-teal-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-700">
-                        Masuk
-                    </a>
-                @endauth
-            </div>
-        </div>
-    </header>
+    <x-customer-navbar />
 
-    <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+    <main class="mx-auto max-w-6xl px-4 pb-8 pt-24 sm:px-6 sm:pt-28">
         @if (session('error') || session('success'))
             <div class="mb-6 rounded-xl border px-4 py-3 text-sm font-medium {{ session('error') ? 'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-200' : 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-200' }}">
                 {{ session('error') ?? session('success') }}
@@ -316,6 +295,29 @@
             activeIndex: 0,
             bookingModal: false,
             lightboxOpen: false,
+            isDark: document.documentElement.classList.contains('dark'),
+            toggleTheme(event) {
+                const nextDark = !this.isDark;
+                const apply = () => {
+                    this.isDark = nextDark;
+                    document.documentElement.classList.toggle('dark', nextDark);
+                    localStorage.setItem('kostflow-theme', nextDark ? 'dark' : 'light');
+                };
+                if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    apply();
+                    return;
+                }
+                const x = event?.clientX ?? window.innerWidth / 2;
+                const y = event?.clientY ?? 32;
+                const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+                const transition = document.startViewTransition(apply);
+                transition.ready.then(() => {
+                    document.documentElement.animate(
+                        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`] },
+                        { duration: 520, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' }
+                    );
+                });
+            }
         };
     }
 </script>

@@ -23,9 +23,6 @@
 
     <style>
         body { font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; }
-        ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-        ::view-transition-old(root) { z-index: 1; }
-        ::view-transition-new(root) { z-index: 9999; }
         [x-cloak] { display: none !important; }
     </style>
 </head>
@@ -36,38 +33,9 @@
     @keydown.escape.window="ticketModal = false; payModal = null; cancelModal = false"
     class="min-h-screen"
 >
-    {{-- Navbar --}}
-    <header class="sticky top-0 z-40 border-b border-zinc-200/70 bg-white/80 backdrop-blur-xl dark:border-white/10 dark:bg-[#0D1017]/80">
-        <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-            <a href="{{ route('home') }}" class="flex items-center gap-2.5">
-                <img src="{{ asset('images/kostflow-logo.png') }}?v=2" alt="KostFlow" class="h-8 w-8 object-contain">
-                <span class="text-lg font-bold tracking-tight">KostFlow</span>
-            </a>
+    <x-customer-navbar />
 
-            <div class="flex items-center gap-2 sm:gap-3">
-                <a href="{{ route('home') }}" class="hidden rounded-xl px-3 py-2 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100 sm:inline-block dark:text-zinc-300 dark:hover:bg-white/10">
-                    Katalog Kost
-                </a>
-                <button
-                    type="button"
-                    @click="toggleTheme($event)"
-                    aria-label="Ganti tema"
-                    class="flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-200 bg-white transition hover:bg-zinc-100 active:scale-95 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
-                >
-                    <span x-show="!isDark">🌙</span>
-                    <span x-show="isDark" x-cloak>☀️</span>
-                </button>
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit" class="rounded-xl border border-zinc-200 px-3.5 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-100 dark:border-white/10 dark:text-zinc-200 dark:hover:bg-white/10">
-                        Keluar
-                    </button>
-                </form>
-            </div>
-        </div>
-    </header>
-
-    <main class="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+    <main class="mx-auto max-w-6xl space-y-6 px-4 pb-8 pt-24 sm:px-6 sm:pt-28">
         {{-- Greeting --}}
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div>

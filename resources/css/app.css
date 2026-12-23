@@ -64,3 +64,188 @@ select:focus[data-flux-control] {
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */
+
+/* ===== Navbar customer: floating liquid glass ===== */
+[x-cloak] { display: none !important; }
+
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 9999; }
+
+.kf-nav {
+    --kf-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    position: fixed;
+    top: calc(1rem + env(safe-area-inset-top, 0px));
+    left: 0.75rem;
+    right: 0.75rem;
+    z-index: 40;
+    max-width: 64rem;
+    margin-inline: auto;
+    font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+}
+
+.kf-glass {
+    --kf-fill: rgb(255 255 255 / 0.55);
+    --kf-solid: rgb(255 255 255 / 0.82);
+    --kf-edge: rgb(255 255 255 / 0.45);
+    --kf-shine: rgb(255 255 255 / 0.75);
+    --kf-shadow: rgb(15 23 42 / 0.1);
+    background: var(--kf-fill);
+    border: 1px solid var(--kf-edge);
+    box-shadow: inset 0 1px 0 var(--kf-shine), 0 0 0 1px rgb(15 23 42 / 0.05);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: blur(20px) saturate(160%);
+}
+
+.dark .kf-glass {
+    --kf-fill: rgb(20 25 35 / 0.55);
+    --kf-solid: rgb(17 21 30 / 0.84);
+    --kf-edge: rgb(255 255 255 / 0.12);
+    --kf-shine: rgb(255 255 255 / 0.08);
+    --kf-shadow: rgb(0 0 0 / 0.35);
+}
+
+.kf-bar {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.625rem 0.75rem;
+    border-radius: 1rem;
+    animation: kf-enter 450ms var(--kf-ease) backwards;
+    transition: padding 300ms var(--kf-ease);
+}
+@media (min-width: 768px) { .kf-bar { border-radius: 9999px; } }
+.kf-bar.is-scrolled { padding-block: 0.375rem; }
+
+/* Lapisan pemadat latar dan elevasi saat scroll (hanya opacity) */
+.kf-bar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--kf-solid);
+    box-shadow: 0 8px 24px -12px var(--kf-shadow);
+    opacity: 0;
+    transition: opacity 300ms var(--kf-ease);
+    pointer-events: none;
+}
+.kf-bar.is-scrolled::before { opacity: 1; }
+
+/* Kilau tipis yang mengikuti kursor */
+.kf-bar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: radial-gradient(8rem circle at var(--kf-x, 50%) 0, var(--kf-shine), transparent 70%);
+    opacity: 0;
+    transition: opacity 200ms ease;
+    pointer-events: none;
+}
+.dark .kf-bar::after { background: radial-gradient(8rem circle at var(--kf-x, 50%) 0, rgb(255 255 255 / 0.07), transparent 70%); }
+@media (hover: hover) { .kf-bar:hover::after { opacity: 0.7; } }
+
+/* Kolom menu sama lebar, jadi indikator cukup digeser dengan translateX */
+.kf-menu {
+    position: relative;
+    grid-column-start: 2;
+    grid-auto-flow: column;
+    grid-auto-columns: 7rem;
+}
+.kf-indicator {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 7rem;
+    border-radius: 9999px;
+    background: rgb(13 148 136 / 0.12);
+    box-shadow: inset 0 0 0 1px rgb(13 148 136 / 0.2);
+    transform: translateX(calc(var(--kf-i) * 100%));
+    transition: transform 380ms var(--kf-ease), opacity 200ms ease;
+}
+.dark .kf-indicator { background: rgb(20 184 166 / 0.16); box-shadow: inset 0 0 0 1px rgb(45 212 191 / 0.22); }
+
+.kf-link {
+    position: relative;
+    padding: 0.5rem 0;
+    border-radius: 9999px;
+    text-align: center;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #52525b;
+}
+.kf-link.is-active, .kf-link:hover { color: #0f766e; }
+.dark .kf-link { color: #d4d4d8; }
+.dark .kf-link.is-active, .dark .kf-link:hover { color: #5eead4; }
+
+.kf-icon, .kf-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 2.25rem;
+    border-radius: 9999px;
+    cursor: pointer;
+}
+.kf-icon { width: 2.25rem; }
+.kf-btn { padding-inline: 0.9rem; font-size: 0.8125rem; font-weight: 600; }
+.kf-icon:hover, .kf-btn:hover { background: rgb(115 115 115 / 0.12); }
+.kf-btn-primary, .kf-btn-primary:hover { background: #0d9488; color: #fff; }
+.kf-btn-primary:hover { background: #0f766e; }
+.dark .kf-btn-primary { background: #14b8a6; color: #042f2e; }
+.dark .kf-btn-primary:hover { background: #2dd4bf; }
+
+.kf-press { transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1); }
+.kf-press:active { transform: scale(0.96); }
+.kf-nav :focus-visible { outline: 2px solid #14b8a6; outline-offset: 2px; }
+
+.kf-burger { position: relative; }
+@media (min-width: 768px) { .kf-burger { display: none; } }
+.kf-burger span {
+    position: absolute;
+    width: 1rem;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.kf-burger span:first-child { transform: translateY(-3px); }
+.kf-burger span:last-child { transform: translateY(3px); }
+.kf-burger.is-open span:first-child { transform: rotate(45deg); }
+.kf-burger.is-open span:last-child { transform: rotate(-45deg); }
+
+.kf-sheet {
+    --kf-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    margin-top: 0.5rem;
+    padding: 0.5rem;
+    border-radius: 1rem;
+    background: var(--kf-solid);
+    transform-origin: top center;
+}
+.kf-sheet-motion { transition: opacity 240ms var(--kf-ease), transform 240ms var(--kf-ease); }
+.kf-sheet-hidden { opacity: 0; transform: translateY(-8px) scale(0.97); }
+.kf-sheet-shown { opacity: 1; transform: translateY(0) scale(1); }
+.kf-sheet-link { display: block; padding: 0.75rem 0.9rem; border-radius: 0.75rem; font-size: 0.875rem; font-weight: 600; }
+.kf-sheet-link.is-active { background: rgb(13 148 136 / 0.12); color: #0f766e; }
+.dark .kf-sheet-link.is-active { color: #5eead4; }
+
+@keyframes kf-enter {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kf-nav *,
+    .kf-nav *::before,
+    .kf-nav *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+    .kf-press:active { transform: none; }
+}
