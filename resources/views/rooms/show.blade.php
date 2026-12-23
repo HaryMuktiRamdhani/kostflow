@@ -75,7 +75,7 @@
                             >
                         </template>
                         <template x-if="images.length === 0">
-                            <div class="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-teal-700/90 via-zinc-900 to-zinc-950 p-6 text-center text-white">
+                            <div class="flex h-full w-full flex-col items-center justify-center bg-linear-to-br from-teal-700/90 via-zinc-900 to-zinc-950 p-6 text-center text-white">
                                 <span class="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider">Kamar {{ $room->room_number }}</span>
                                 <p class="mt-3 text-lg font-bold">{{ $property->name }}</p>
                                 <p class="mt-1 text-xs text-zinc-300">Belum ada foto galeri. Hubungi pengelola untuk meminta foto terbaru.</p>
