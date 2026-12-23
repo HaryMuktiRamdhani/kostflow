@@ -73,19 +73,6 @@ select:focus[data-flux-control] {
 ::view-transition-old(root) { z-index: 1; }
 ::view-transition-new(root) { z-index: 9999; }
 
-/* Latar berwarna lembut supaya kaca punya sesuatu untuk dibiaskan */
-body:has(.kf-nav)::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background:
-        radial-gradient(38rem 16rem at 18% 0%, rgb(20 184 166 / 0.3), transparent 70%),
-        radial-gradient(34rem 18rem at 82% 4%, rgb(59 130 246 / 0.24), transparent 70%),
-        radial-gradient(28rem 20rem at 55% 18%, rgb(99 102 241 / 0.14), transparent 70%);
-}
-
 .kf-nav {
     --kf-ease: cubic-bezier(0.22, 1, 0.36, 1);
     position: fixed;
