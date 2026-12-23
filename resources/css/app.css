@@ -73,6 +73,21 @@ select:focus[data-flux-control] {
 ::view-transition-old(root) { z-index: 1; }
 ::view-transition-new(root) { z-index: 9999; }
 
+body { isolation: isolate; }
+
+/* Latar berwarna lembut supaya kaca punya sesuatu untuk dibiaskan */
+body:has(.kf-nav)::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(38rem 16rem at 18% 0%, rgb(20 184 166 / 0.3), transparent 70%),
+        radial-gradient(34rem 18rem at 82% 4%, rgb(59 130 246 / 0.24), transparent 70%),
+        radial-gradient(28rem 20rem at 55% 18%, rgb(99 102 241 / 0.14), transparent 70%);
+}
+
 .kf-nav {
     --kf-ease: cubic-bezier(0.22, 1, 0.36, 1);
     position: fixed;
@@ -86,7 +101,7 @@ select:focus[data-flux-control] {
 }
 
 .kf-bar {
-    --kf-tint: rgb(255 255 255 / 0.18);
+    --kf-tint: rgb(255 255 255 / 0.55);
     --kf-dense: rgb(255 255 255 / 0.55);
     --kf-rim: rgb(255 255 255 / 0.95);
     --kf-rim-soft: rgb(15 23 42 / 0.1);
@@ -186,14 +201,10 @@ select:focus[data-flux-control] {
 .kf-swap { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; }
 
 .kf-item.is-active { color: #0f766e; }
-.kf-theme { color: #4338ca; }
-.kf-logout { color: #be123c; }
 .kf-register { color: #0f766e; }
 .dark .kf-item.is-active, .dark .kf-register { color: #5eead4; }
-.dark .kf-theme { color: #fcd34d; }
-.dark .kf-logout { color: #fda4af; }
 .kf-theme:hover, .kf-register:hover { background: rgb(115 115 115 / 0.14); }
-.kf-logout:hover { background: rgb(244 63 94 / 0.14); }
+.kf-logout:hover { background: rgb(244 63 94 / 0.16); color: #e11d48; }
 
 .kf-divider { width: 1px; height: 1.75rem; margin-inline: 0.125rem; background: rgb(115 115 115 / 0.3); }
 .kf-nav :focus-visible { outline: 2px solid #14b8a6; outline-offset: 1px; }

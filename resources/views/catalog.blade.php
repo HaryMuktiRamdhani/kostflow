@@ -30,7 +30,7 @@
         [x-cloak] { display: none !important; }
     </style>
 </head>
-<body class="bg-[#F6F7F9] text-zinc-900 antialiased transition-colors duration-300 dark:bg-[#0D1017] dark:text-zinc-100">
+<body class="bg-slate-50 text-zinc-900 antialiased transition-colors duration-300 dark:bg-slate-950 dark:text-zinc-100">
 
 <div
     x-data="kostFlowCatalog()"
@@ -39,158 +39,149 @@
 >
     <x-customer-navbar />
 
-    {{-- Flash & Validation Messages --}}
+    {{-- Hero --}}
+    @php
+        $slides = collect([1, 2, 3])
+            ->map(fn ($n) => "images/hero/hero-{$n}.jpg")
+            ->filter(fn ($path) => file_exists(public_path($path)))
+            ->values();
+    @endphp
+    <section
+        class="relative isolate flex min-h-[34rem] items-center justify-center overflow-hidden rounded-b-[2.5rem] bg-linear-to-br from-teal-900 via-slate-900 to-slate-950 px-4 pb-28 pt-32 text-center text-white sm:min-h-[40rem]"
+        x-data="{ slide: 0, total: {{ $slides->count() }}, timer: null,
+            start() {
+                clearInterval(this.timer);
+                if (this.total > 1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    this.timer = setInterval(() => this.slide = (this.slide + 1) % this.total, 6000);
+                }
+            } }"
+        x-init="start()"
+    >
+        @foreach ($slides as $i => $path)
+            <img
+                src="{{ asset($path) }}"
+                alt=""
+                class="absolute inset-0 -z-20 h-full w-full object-cover transition-opacity duration-1000 motion-reduce:transition-none {{ $i ? 'opacity-0' : '' }}"
+                :class="slide === {{ $i }} ? 'opacity-100' : 'opacity-0'"
+            >
+        @endforeach
+        <div class="absolute inset-0 -z-10 bg-linear-to-b from-slate-950/70 via-slate-950/45 to-slate-950/80"></div>
+
+        <div class="mx-auto max-w-3xl">
+            <h1 class="text-balance text-4xl font-bold leading-[1.1] tracking-[-0.025em] sm:text-6xl">
+                Cari kost nyaman, kelola sewa tanpa ribet
+            </h1>
+            <p class="mx-auto mt-5 max-w-xl text-pretty text-base leading-relaxed text-slate-200 sm:text-lg">
+                Lihat harga dan ketersediaan kamar langsung dari pengelola, lalu urus tagihan dan laporan kerusakan di satu tempat.
+            </p>
+        </div>
+
+        @if ($slides->count() > 1)
+            <div class="absolute bottom-16 left-1/2 flex -translate-x-1/2 gap-1">
+                @foreach ($slides as $i => $path)
+                    <button type="button" @click="slide = {{ $i }}; start()" aria-label="Foto {{ $i + 1 }}" class="p-1.5">
+                        <span class="block h-1.5 rounded-full bg-white" :class="slide === {{ $i }} ? 'w-6' : 'w-1.5 opacity-50'"></span>
+                    </button>
+                @endforeach
+            </div>
+        @endif
+    </section>
+
+    {{-- Panel Pencarian --}}
+    <div class="relative z-10 mx-auto -mt-10 max-w-5xl px-4 sm:px-6">
+        <div class="grid gap-4 rounded-3xl border border-white/60 bg-white/85 p-4 shadow-xl shadow-slate-900/10 backdrop-blur-xl md:grid-cols-12 md:items-center md:rounded-full md:pl-4 md:pr-7 dark:border-white/10 dark:bg-slate-900/80">
+            <input
+                x-model="search"
+                type="search"
+                aria-label="Cari kost"
+                placeholder="Cari nama kost, kota, atau alamat"
+                class="w-full rounded-full bg-slate-100 px-5 py-3 text-sm outline-none focus:ring-2 focus:ring-teal-500 md:col-span-5 dark:bg-white/5"
+            >
+            <div class="flex flex-wrap justify-center gap-1 md:col-span-4">
+                @foreach (['all' => 'Semua', 'campur' => 'Campur', 'putri' => 'Putri', 'putra' => 'Putra'] as $val => $label)
+                    <button
+                        type="button"
+                        @click="type = '{{ $val }}'"
+                        :aria-pressed="(type === '{{ $val }}').toString()"
+                        :class="type === '{{ $val }}' ? 'bg-teal-600 text-white dark:bg-teal-400 dark:text-slate-950' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10'"
+                        class="rounded-full px-4 py-2 text-sm font-semibold transition"
+                    >{{ $label }}</button>
+                @endforeach
+            </div>
+            <label class="block md:col-span-3">
+                <span class="flex justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+                    <span>Harga maksimal</span>
+                    <span class="font-semibold tabular-nums text-slate-900 dark:text-white" x-text="formatRp(maxPrice)"></span>
+                </span>
+                <input x-model.number="maxPrice" type="range" min="500000" :max="priceCeiling" step="100000" class="mt-1 w-full accent-teal-600">
+            </label>
+        </div>
+    </div>
+
+    {{-- Pesan --}}
     @if (session('error') || session('success') || $errors->any())
-        <div class="mx-auto max-w-6xl space-y-2 px-4 pt-24 sm:px-6 sm:pt-28">
-            @if (session('error'))
-                <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
-                    {{ session('error') }}
-                </div>
+        <div class="mx-auto mt-6 max-w-6xl space-y-2 px-4 sm:px-6" role="alert">
+            @if (session('error') || $errors->any())
+                <p class="rounded-2xl bg-rose-50 px-5 py-3 text-sm font-medium text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">{{ session('error') ?? $errors->first() }}</p>
             @endif
             @if (session('success'))
-                <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-                    {{ session('success') }}
-                </div>
-            @endif
-            @if ($errors->any())
-                <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
-                    {{ $errors->first() }}
-                </div>
+                <p class="rounded-2xl bg-emerald-50 px-5 py-3 text-sm font-medium text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">{{ session('success') }}</p>
             @endif
         </div>
     @endif
 
-    {{-- Hero & Search Bar --}}
-    <section class="mx-auto max-w-6xl px-4 pb-8 sm:px-6 {{ session('error') || session('success') || $errors->any() ? 'pt-8' : 'pt-28 sm:pt-36' }}">
-        <div class="max-w-2xl">
-            <span class="inline-flex items-center gap-2 rounded-full border border-teal-500/25 bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700 dark:bg-teal-500/10 dark:text-teal-300">
-                <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-teal-500"></span>
-                Ketersediaan kamar real-time
-            </span>
-            <h1 class="mt-4 text-3xl font-extrabold tracking-tight sm:text-5xl sm:leading-[1.12]">
-                Cari kost nyaman,<br class="hidden sm:block"> kelola sewa tanpa ribet.
-            </h1>
-            <p class="mt-3 text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-zinc-400">
-                Transparansi harga, status kamar langsung dari pengelola, hingga tagihan dan laporan kerusakan dalam satu tempat.
-            </p>
-        </div>
-
-        {{-- Unified Search Panel --}}
-        <div class="mt-8 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#141923]">
-            <div class="grid gap-3 md:grid-cols-12 md:items-center">
-                <div class="md:col-span-5">
-                    <input
-                        x-model="search"
-                        type="text"
-                        placeholder="Cari nama kost, kota, atau alamat..."
-                        class="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-sm outline-none transition focus:border-teal-500 focus:bg-white dark:border-white/10 dark:bg-white/5 dark:focus:bg-[#0D1017]"
-                    >
-                </div>
-
-                <div class="flex flex-wrap gap-1.5 md:col-span-4">
-                    @foreach (['all' => 'Semua', 'campur' => 'Campur', 'putri' => 'Putri', 'putra' => 'Putra'] as $val => $label)
-                        <button
-                            type="button"
-                            @click="type = '{{ $val }}'"
-                            :class="type === '{{ $val }}'
-                                ? 'bg-teal-600 text-white shadow-sm dark:bg-teal-500 dark:text-zinc-950'
-                                : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200/70 dark:bg-white/5 dark:text-zinc-300 dark:hover:bg-white/10'"
-                            class="rounded-xl px-3.5 py-2 text-xs font-semibold transition active:scale-95"
-                        >
-                            {{ $label }}
-                        </button>
-                    @endforeach
-                </div>
-
-                <div class="md:col-span-3">
-                    <div class="flex items-center justify-between text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                        <span>Maks. harga</span>
-                        <span class="tabular-nums font-semibold text-teal-600 dark:text-teal-400" x-text="formatRp(maxPrice)"></span>
-                    </div>
-                    <input
-                        x-model.number="maxPrice"
-                        type="range"
-                        min="1000000"
-                        max="3500000"
-                        step="100000"
-                        class="mt-1 w-full accent-teal-600 dark:accent-teal-400"
-                    >
-                </div>
+    {{-- Daftar Properti --}}
+    <main class="mx-auto max-w-6xl px-4 pb-24 pt-14 sm:px-6">
+        <div class="mb-6 flex items-end justify-between gap-4">
+            <div>
+                <h2 class="text-2xl font-bold tracking-tight">Pilihan kost</h2>
+                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" x-text="filtered.length + ' properti ditemukan'"></p>
             </div>
-        </div>
-    </section>
-
-    {{-- Grid Properti --}}
-    <main class="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
-        <div class="mb-4 flex items-center justify-between">
-            <h2 class="text-sm font-semibold text-zinc-600 dark:text-zinc-400">
-                Menampilkan <span class="font-bold text-zinc-900 dark:text-white" x-text="filtered.length"></span> properti
-            </h2>
-            <button
-                type="button"
-                x-show="search || type !== 'all' || maxPrice < 3000000"
-                x-cloak
-                @click="search = ''; type = 'all'; maxPrice = 3000000"
-                class="text-xs font-semibold text-teal-600 hover:underline dark:text-teal-400"
-            >
-                Reset filter
-            </button>
+            <button type="button" x-cloak x-show="search || type !== 'all' || maxPrice < priceCeiling" @click="resetFilter()" class="text-sm font-semibold text-teal-700 hover:underline dark:text-teal-300">Hapus filter</button>
         </div>
 
-        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
             <template x-for="prop in filtered" :key="prop.id">
                 <article
+                    tabindex="0"
                     @click="selectedProperty = prop"
-                    class="group flex cursor-pointer flex-col justify-between rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-teal-500/40 hover:shadow-xl hover:shadow-zinc-900/5 active:scale-[0.99] dark:border-white/10 dark:bg-[#141923] dark:hover:border-teal-400/40"
+                    @keydown.enter="selectedProperty = prop"
+                    class="group flex cursor-pointer flex-col overflow-hidden rounded-3xl bg-white ring-1 ring-slate-900/5 transition-shadow hover:shadow-xl hover:shadow-slate-900/10 focus-visible:outline-2 focus-visible:outline-teal-500 dark:bg-slate-900 dark:ring-white/10"
                 >
-                    <div>
-                        <div class="flex items-start justify-between gap-2">
-                            <span
-                                class="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-600 dark:bg-white/10 dark:text-zinc-300"
-                                x-text="prop.type"
-                            ></span>
-                            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
-                                <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                                <span x-text="prop.available_count + ' kosong'"></span>
-                            </span>
-                        </div>
-
-                        <h3 class="mt-4 text-lg font-bold tracking-tight transition group-hover:text-teal-600 dark:group-hover:text-teal-400" x-text="prop.name"></h3>
-                        <p class="mt-1 text-xs font-medium text-zinc-500 dark:text-zinc-400" x-text="prop.city + ' · ' + prop.address"></p>
-                        <p class="mt-3 line-clamp-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400" x-text="prop.description"></p>
+                    <div class="relative aspect-[4/3] bg-slate-200 dark:bg-slate-800">
+                        <template x-if="prop.image">
+                            <img :src="prop.image" :alt="'Foto ' + prop.name" loading="lazy" class="h-full w-full object-cover">
+                        </template>
+                        <template x-if="!prop.image">
+                            <p class="flex h-full items-center justify-center text-sm font-medium text-slate-500">Foto belum tersedia</p>
+                        </template>
+                        <span class="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-slate-900 backdrop-blur" x-text="typeLabel(prop.type)"></span>
+                        <span
+                            class="absolute right-3 top-3 rounded-full px-3 py-1 text-xs font-semibold backdrop-blur"
+                            :class="prop.available_count > 0 ? 'bg-teal-600/90 text-white' : 'bg-slate-900/75 text-slate-200'"
+                            x-text="prop.available_count > 0 ? prop.available_count + ' kamar kosong' : 'Penuh'"
+                        ></span>
                     </div>
-
-                    <div class="mt-5 flex items-end justify-between border-t border-zinc-100 pt-4 dark:border-white/10">
-                        <div>
-                            <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Mulai dari</p>
-                            <p class="text-base font-extrabold tabular-nums text-teal-600 dark:text-teal-400">
-                                <span x-text="formatRp(prop.min_price)"></span>
-                                <span class="text-xs font-medium text-zinc-400">/bln</span>
+                    <div class="flex flex-1 flex-col p-5">
+                        <h3 class="text-lg font-bold tracking-tight" x-text="prop.name"></h3>
+                        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" x-text="prop.address + ', ' + prop.city"></p>
+                        <p class="mt-3 line-clamp-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300" x-text="prop.description"></p>
+                        <div class="mt-auto flex items-end justify-between gap-3 pt-5">
+                            <p>
+                                <span class="block text-lg font-bold tabular-nums" x-text="prop.total_rooms ? formatRp(prop.min_price) : 'Belum ada kamar'"></span>
+                                <span class="text-xs text-slate-500 dark:text-slate-400" x-show="prop.total_rooms">per bulan, mulai dari</span>
                             </p>
+                            <span class="rounded-full bg-slate-100 px-4 py-2 text-sm font-semibold transition-colors group-hover:bg-teal-600 group-hover:text-white dark:bg-white/10">Lihat kamar</span>
                         </div>
-                        <span class="rounded-xl bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-700 transition group-hover:bg-teal-600 group-hover:text-white dark:bg-white/10 dark:text-zinc-200 dark:group-hover:bg-teal-500 dark:group-hover:text-zinc-950">
-                            Lihat kamar →
-                        </span>
                     </div>
                 </article>
             </template>
         </div>
 
-        {{-- Empty State --}}
-        <div
-            x-show="filtered.length === 0"
-            x-cloak
-            class="mt-8 rounded-2xl border border-dashed border-zinc-300 bg-white/60 p-12 text-center dark:border-white/15 dark:bg-white/5"
-        >
-            <p class="text-base font-semibold">Tidak ada kost yang cocok dengan filter</p>
-            <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Coba ubah kata kunci atau naikkan batas harga maksimal.</p>
-            <button
-                type="button"
-                @click="search = ''; type = 'all'; maxPrice = 3000000"
-                class="mt-4 rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-700 dark:bg-teal-500 dark:text-zinc-950"
-            >
-                Tampilkan Semua Properti
-            </button>
+        <div x-cloak x-show="filtered.length === 0" class="rounded-3xl border border-dashed border-slate-300 p-12 text-center dark:border-white/15">
+            <p class="font-semibold">Belum ada kost yang cocok</p>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Ubah kata kunci atau naikkan harga maksimal.</p>
+            <button type="button" @click="resetFilter()" class="mt-4 rounded-full bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white">Tampilkan semua</button>
         </div>
     </main>
 
@@ -210,11 +201,11 @@
             x-transition:leave="transition ease-in duration-200 transform"
             x-transition:leave-start="translate-x-0"
             x-transition:leave-end="translate-x-full"
-            class="flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-zinc-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#141923]"
+            class="flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-zinc-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-slate-900"
         >
             <div class="flex items-start justify-between border-b border-zinc-200 pb-4 dark:border-white/10">
                 <div>
-                    <span class="text-xs font-semibold uppercase text-teal-600 dark:text-teal-400" x-text="selectedProperty?.type + ' · ' + selectedProperty?.city"></span>
+                    <span class="text-sm font-semibold text-teal-600 dark:text-teal-400" x-text="typeLabel(selectedProperty?.type) + ', ' + selectedProperty?.city"></span>
                     <h2 class="mt-0.5 text-xl font-bold tracking-tight" x-text="selectedProperty?.name"></h2>
                     <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400" x-text="selectedProperty?.address"></p>
                 </div>
@@ -229,7 +220,7 @@
 
             <div class="mt-5 space-y-5">
                 <div>
-                    <h3 class="mb-2.5 text-xs font-semibold uppercase tracking-wider text-zinc-400">Daftar Kamar</h3>
+                    <h3 class="mb-2.5 text-sm font-semibold text-zinc-500">Daftar Kamar</h3>
                     <div class="space-y-2.5">
                         <template x-for="room in (selectedProperty?.rooms || [])" :key="room.id">
                             <div class="rounded-xl border border-zinc-200 p-3.5 dark:border-white/10 dark:bg-white/5">
@@ -256,7 +247,7 @@
                                     <div class="flex items-center gap-1.5">
                                         <a
                                             :href="'/rooms/' + room.id"
-                                            class="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-700 transition hover:bg-zinc-100 dark:border-white/10 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10"
+                                            class="rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-700 transition hover:bg-zinc-100 dark:border-white/10 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10"
                                         >
                                             Detail &amp; Galeri
                                         </a>
@@ -265,14 +256,14 @@
                                                 <button
                                                     type="button"
                                                     @click="openBookingModal(selectedProperty, room)"
-                                                    class="rounded-lg bg-teal-600 px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-teal-700 active:scale-95 dark:bg-teal-500 dark:text-zinc-950"
+                                                    class="rounded-full bg-teal-600 px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-teal-700 active:scale-95 dark:bg-teal-500 dark:text-zinc-950"
                                                 >
                                                     Ajukan Sewa
                                                 </button>
                                             @else
                                                 <a
                                                     href="{{ route('register') }}"
-                                                    class="rounded-lg bg-teal-600 px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-teal-700 dark:bg-teal-500 dark:text-zinc-950"
+                                                    class="rounded-full bg-teal-600 px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-teal-700 dark:bg-teal-500 dark:text-zinc-950"
                                                 >
                                                     Ajukan Sewa
                                                 </a>
@@ -300,11 +291,11 @@
             <div
                 x-show="bookingModal !== null"
                 x-transition.scale.origin.center.duration.200ms
-                class="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#141923]"
+                class="w-full max-w-md rounded-3xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-slate-900"
             >
                 <div class="mb-4 flex items-start justify-between">
                     <div>
-                        <p class="text-xs font-semibold uppercase text-teal-600 dark:text-teal-400" x-text="bookingModal?.propertyName"></p>
+                        <p class="text-sm font-semibold text-teal-600 dark:text-teal-400" x-text="bookingModal?.propertyName"></p>
                         <h3 class="text-lg font-bold" x-text="'Konfirmasi Sewa Kamar ' + (bookingModal?.roomNumber || '')"></h3>
                     </div>
                     <button type="button" @click="bookingModal = null" class="rounded-lg px-2 py-1 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/10">✕</button>
@@ -370,11 +361,11 @@
                     </p>
 
                     <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" @click="bookingModal = null" class="rounded-xl border border-zinc-200 px-4 py-2 text-xs font-semibold dark:border-white/10">Batal</button>
+                        <button type="button" @click="bookingModal = null" class="rounded-full border border-zinc-200 px-4 py-2 text-xs font-semibold dark:border-white/10">Batal</button>
                         <button
                             type="submit"
                             :disabled="submittingBooking"
-                            class="rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-700 disabled:opacity-60 dark:bg-teal-500 dark:text-zinc-950"
+                            class="rounded-full bg-teal-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-700 disabled:opacity-60 dark:bg-teal-500 dark:text-zinc-950"
                             x-text="submittingBooking ? 'Memproses...' : 'Konfirmasi Ajukan Sewa'"
                         ></button>
                     </div>
@@ -391,12 +382,37 @@
         return {
             search: '',
             type: 'all',
-            maxPrice: 3000000,
+            maxPrice: 0,
+            priceCeiling: 3500000,
             isDark: document.documentElement.classList.contains('dark'),
             selectedProperty: null,
             bookingModal: null,
             submittingBooking: false,
             properties: window.kostFlowProperties || [],
+
+            init() {
+                const highest = Math.max(0, ...this.properties.map(p => Number(p.min_price)));
+                this.priceCeiling = Math.max(3500000, Math.ceil(highest / 500000) * 500000);
+                this.maxPrice = this.priceCeiling;
+            },
+
+            // Menyamakan variasi penulisan tipe kost dari database
+            typeKey(value) {
+                const v = String(value || '').toLowerCase();
+                if (['putra', 'laki-laki', 'pria', 'male'].includes(v)) return 'putra';
+                if (['putri', 'perempuan', 'wanita', 'female'].includes(v)) return 'putri';
+                return v;
+            },
+
+            typeLabel(value) {
+                return { putra: 'Putra', putri: 'Putri', campur: 'Campur' }[this.typeKey(value)] || value || '';
+            },
+
+            resetFilter() {
+                this.search = '';
+                this.type = 'all';
+                this.maxPrice = this.priceCeiling;
+            },
 
             get filtered() {
                 const q = this.search.trim().toLowerCase();
@@ -405,7 +421,7 @@
                         || p.name.toLowerCase().includes(q)
                         || p.city.toLowerCase().includes(q)
                         || p.address.toLowerCase().includes(q);
-                    const matchType = this.type === 'all' || p.type === this.type;
+                    const matchType = this.type === 'all' || this.typeKey(p.type) === this.type;
                     const matchPrice = Number(p.min_price) <= Number(this.maxPrice);
                     return matchSearch && matchType && matchPrice;
                 });
