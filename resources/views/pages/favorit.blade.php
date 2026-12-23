@@ -52,7 +52,7 @@
             <template x-for="room in savedRooms" :key="room.id">
                 <article class="flex flex-col justify-between overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-sm dark:border-white/10 dark:bg-[#141923]">
                     <div>
-                        <div class="relative aspect-video bg-gradient-to-br from-teal-700/80 via-zinc-900 to-zinc-950">
+                        <div class="relative aspect-video bg-linear-to-br from-teal-700/80 via-zinc-900 to-zinc-950">
                             <template x-if="room.image">
                                 <img :src="room.image" class="h-full w-full object-cover" :alt="room.property_name">
                             </template>
