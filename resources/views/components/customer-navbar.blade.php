@@ -32,7 +32,7 @@
         [
             'title' => 'Akun',
             'items' => [
-                ['label' => 'Profil Saya', 'icon' => 'user', 'url' => route('profile.edit'), 'active' => request()->routeIs('profile.edit')],
+                ['label' => 'Profil Saya', 'icon' => 'user', 'url' => route('customer.profile.edit'), 'active' => request()->routeIs('customer.profile.edit')],
             ],
         ],
         [
