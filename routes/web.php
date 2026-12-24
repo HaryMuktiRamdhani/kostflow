@@ -8,6 +8,7 @@ use App\Http\Controllers\ExploreController;
 use App\Http\Controllers\GithubAuthController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\OtpVerificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\TenantDashboardController;
@@ -30,6 +31,16 @@ Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
 Route::get('/auth/github/redirect', [GithubAuthController::class, 'redirect'])->name('auth.github.redirect');
 Route::get('/auth/github/callback', [GithubAuthController::class, 'callback'])->name('auth.github.callback');
+
+// Verifikasi OTP Email (hanya perlu login, belum verified)
+Route::middleware(['auth'])->group(function () {
+    Route::post('/email/otp/verify', [OtpVerificationController::class, 'verify'])
+        ->middleware('throttle:10,1')
+        ->name('otp.verify');
+    Route::post('/email/otp/resend', [OtpVerificationController::class, 'resend'])
+        ->middleware('throttle:5,1')
+        ->name('otp.resend');
+});
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [TenantDashboardController::class, 'index'])->name('dashboard');
