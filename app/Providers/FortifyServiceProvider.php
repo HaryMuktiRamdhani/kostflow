@@ -10,6 +10,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
+use Laravel\Fortify\Contracts\RegisterResponse as RegisterResponseContract;
 use Laravel\Fortify\Fortify;
 use Livewire\Livewire;
 
@@ -20,7 +22,49 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(LoginResponseContract::class, function () {
+            return new class implements LoginResponseContract
+            {
+                public function toResponse($request)
+                {
+                    $user = $request->user();
+
+                    if ($user && ! $user->hasVerifiedEmail()) {
+                        return $request->wantsJson()
+                            ? response()->json(['verified' => false, 'redirect' => route('verification.notice')])
+                            : redirect()->route('verification.notice');
+                    }
+
+                    $target = ($user && method_exists($user, 'hasAnyRole') && $user->hasAnyRole(['super_admin', 'owner', 'staff']))
+                        ? url('/admin')
+                        : config('fortify.home', '/');
+
+                    return $request->wantsJson()
+                        ? response()->json(['two_factor' => false])
+                        : redirect()->intended($target);
+                }
+            };
+        });
+
+        $this->app->singleton(RegisterResponseContract::class, function () {
+            return new class implements RegisterResponseContract
+            {
+                public function toResponse($request)
+                {
+                    $user = $request->user();
+
+                    if ($user && ! $user->hasVerifiedEmail()) {
+                        return $request->wantsJson()
+                            ? response()->json(['verified' => false, 'redirect' => route('verification.notice')])
+                            : redirect()->route('verification.notice');
+                    }
+
+                    return $request->wantsJson()
+                        ? response()->json(['redirect' => config('fortify.home', '/')])
+                        : redirect()->intended(config('fortify.home', '/'));
+                }
+            };
+        });
     }
 
     /**
