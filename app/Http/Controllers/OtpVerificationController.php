@@ -41,7 +41,7 @@ class OtpVerificationController extends Controller
         $user = $request->user();
 
         if ($user->hasVerifiedEmail()) {
-            return redirect()->intended($this->redirectPath($user));
+            return redirect()->to($this->redirectPath($user));
         }
 
         $validated = $request->validate([
@@ -98,7 +98,7 @@ class OtpVerificationController extends Controller
             event(new Verified($user));
         }
 
-        return redirect()->intended($this->redirectPath($user))
+        return redirect()->to($this->redirectPath($user))
             ->with('success', 'Email berhasil diverifikasi! Selamat datang di KostFlow.');
     }
 
@@ -107,7 +107,7 @@ class OtpVerificationController extends Controller
         $user = $request->user();
 
         if ($user->hasVerifiedEmail()) {
-            return redirect()->intended($this->redirectPath($user));
+            return redirect()->to($this->redirectPath($user));
         }
 
         if (! self::sendOtpForUser($user)) {
