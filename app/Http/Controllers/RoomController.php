@@ -40,7 +40,7 @@ class RoomController extends Controller
             ->values()
             ->all();
 
-        $rawWa = config('app.owner_whatsapp') ?: env('OWNER_WHATSAPP', '6281234567890');
+        $rawWa = config('app.owner_whatsapp', '6281234567890');
         $cleanWa = preg_replace('/\D+/', '', (string) $rawWa);
         if (Str::startsWith($cleanWa, '0')) {
             $cleanWa = '62'.substr($cleanWa, 1);

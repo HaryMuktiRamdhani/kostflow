@@ -10,7 +10,7 @@ class CronBillingController extends Controller
 {
     public function __invoke(Request $request): JsonResponse
     {
-        $configuredSecret = (string) config('app.cron_secret', env('CRON_SECRET', ''));
+        $configuredSecret = (string) (config('app.cron_secret') ?: getenv('CRON_SECRET') ?: '');
         $providedSecret = (string) $request->header('X-Cron-Secret', '');
 
         if ($configuredSecret === '' || ! hash_equals($configuredSecret, $providedSecret)) {

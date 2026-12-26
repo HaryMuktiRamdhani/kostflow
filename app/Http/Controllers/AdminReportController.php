@@ -101,7 +101,7 @@ class AdminReportController extends Controller
                 'line' => $e->getLine(),
             ]);
 
-            return back()->with('error', 'Gagal export CSV: '.$e->getMessage());
+            return back()->with('error', 'Gagal export CSV. Silakan coba lagi atau periksa log server.');
         }
     }
 
@@ -157,7 +157,7 @@ class AdminReportController extends Controller
                 'line' => $e->getLine(),
             ]);
 
-            return back()->with('error', 'Gagal export PDF: '.$e->getMessage());
+            return back()->with('error', 'Gagal export PDF. Silakan coba lagi atau periksa log server.');
         }
     }
 

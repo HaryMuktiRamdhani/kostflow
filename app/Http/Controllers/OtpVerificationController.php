@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 
 class OtpVerificationController extends Controller
 {
@@ -31,7 +32,19 @@ class OtpVerificationController extends Controller
         Cache::put("otp:attempts:{$user->id}", 0, now()->addMinutes(self::OTP_TTL_MINUTES));
         Cache::put($cooldownKey, true, now()->addSeconds(self::RESEND_COOLDOWN_SECONDS));
 
-        $user->notify(new SendEmailOtpNotification($otp));
+        try {
+            $user->notify(new SendEmailOtpNotification($otp));
+        } catch (\Throwable $e) {
+            Cache::forget($cooldownKey);
+            Log::error('Gagal mengirim email OTP verifikasi', [
+                'user_id' => $user->id,
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+
+            return false;
+        }
 
         return true;
     }
@@ -110,9 +123,15 @@ class OtpVerificationController extends Controller
             return redirect()->to($this->redirectPath($user));
         }
 
-        if (! self::sendOtpForUser($user)) {
+        if (Cache::has("otp:cooldown:{$user->id}")) {
             return back()->withErrors([
                 'otp' => 'Tunggu 60 detik sebelum meminta kode OTP baru.',
+            ]);
+        }
+
+        if (! self::sendOtpForUser($user)) {
+            return back()->withErrors([
+                'otp' => 'Gagal mengirim kode OTP ke email kamu. Silakan coba beberapa saat lagi.',
             ]);
         }
 

@@ -123,4 +123,14 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | KostFlow Application Settings
+    |--------------------------------------------------------------------------
+    */
+
+    'cron_secret' => env('CRON_SECRET'),
+
+    'owner_whatsapp' => env('OWNER_WHATSAPP', '6281234567890'),
+
 ];
