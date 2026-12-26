@@ -449,23 +449,25 @@
         object-fit: cover !important;
         flex-shrink: 0;
         border: 1.5px solid rgba(255, 255, 255, 0.38);
+    }
+
+    .kf-avatar-img {
         display: block;
     }
 
-    .kf-avatar-fallback,
-    .kf-dd-avatar-fb {
+    .kf-avatar-fallback {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-size: 0.58rem;
+        text-align: center;
+        font-size: 0.6rem;
         font-weight: 700;
         line-height: 1;
+        letter-spacing: 0;
+        padding: 0;
+        margin: 0;
         color: #fff;
         background: linear-gradient(135deg, #0d9488, #0f766e);
-    }
-
-    .kf-dd-avatar-fb {
-        font-size: 0.85rem;
     }
 
     .kf-bar-desktop .kf-profile-label {
@@ -549,6 +551,22 @@
         flex-shrink: 0;
         border: 1.5px solid rgba(255, 255, 255, 0.28);
         display: block;
+    }
+
+    /* Ditulis SETELAH .kf-dd-avatar agar display: inline-flex tidak tertimpa */
+    .kf-dd-avatar.kf-dd-avatar-fb {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        font-size: 0.9rem;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: 0;
+        padding: 0;
+        margin: 0;
+        color: #fff;
+        background: linear-gradient(135deg, #0d9488, #0f766e);
     }
 
     .kf-dd-meta {
