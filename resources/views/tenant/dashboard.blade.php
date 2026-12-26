@@ -60,7 +60,7 @@
 >
     <x-customer-navbar />
 
-    <main class="mx-auto max-w-6xl px-4 pb-20 pt-24 sm:px-6 sm:pt-28" @pointermove="spot($event)">
+    <main data-kf-reveal class="mx-auto max-w-6xl px-4 pb-20 pt-24 sm:px-6 sm:pt-28" @pointermove="spot($event)">
         @php
             $rp = fn ($n) => 'Rp ' . number_format((float) $n, 0, ',', '.');
             $valid = $invoices->where('status', '!=', 'cancelled');

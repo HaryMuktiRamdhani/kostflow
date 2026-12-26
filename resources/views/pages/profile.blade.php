@@ -31,7 +31,7 @@
 <div x-data="kfProfilePage()" class="min-h-screen">
     <x-customer-navbar />
 
-    <main class="mx-auto max-w-5xl space-y-6 px-4 pb-20 pt-28 sm:px-6 sm:pt-32">
+    <main data-kf-reveal class="mx-auto max-w-5xl space-y-6 px-4 pb-20 pt-28 sm:px-6 sm:pt-32">
         {{-- Header --}}
         <div class="flex flex-wrap items-end justify-between gap-4">
             <div>

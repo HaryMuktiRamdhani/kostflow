@@ -61,13 +61,14 @@
             <img
                 src="{{ asset($path) }}"
                 alt=""
+                data-kf-parallax="0.18"
                 class="absolute inset-0 -z-20 h-full w-full object-cover transition-opacity duration-1000 motion-reduce:transition-none {{ $i ? 'opacity-0' : '' }}"
                 :class="slide === {{ $i }} ? 'opacity-100' : 'opacity-0'"
             >
         @endforeach
         <div class="absolute inset-0 -z-10 bg-linear-to-b from-slate-950/70 via-slate-950/45 to-slate-950/80"></div>
 
-        <div class="mx-auto max-w-3xl">
+        <div class="mx-auto max-w-3xl" data-kf-parallax="0.08">
             <h1 class="text-balance text-4xl font-bold leading-[1.1] tracking-[-0.025em] sm:text-6xl">
                 Cari kost nyaman, kelola sewa tanpa ribet
             </h1>
@@ -88,7 +89,7 @@
     </section>
 
     {{-- Panel Pencarian --}}
-    <div class="relative z-10 mx-auto -mt-10 max-w-5xl px-4 sm:px-6">
+    <div class="relative z-10 mx-auto -mt-10 max-w-5xl px-4 sm:px-6" data-kf-reveal>
         <div class="grid gap-4 rounded-3xl border border-white/60 bg-white/85 p-4 shadow-xl shadow-slate-900/10 backdrop-blur-xl md:grid-cols-12 md:items-center md:rounded-full md:pl-4 md:pr-7 dark:border-white/10 dark:bg-slate-900/80">
             <input
                 x-model="search"
@@ -132,7 +133,7 @@
 
     {{-- Daftar Properti --}}
     <main class="mx-auto max-w-6xl px-4 pb-24 pt-14 sm:px-6">
-        <div class="mb-6 flex items-end justify-between gap-4">
+        <div class="mb-6 flex items-end justify-between gap-4" data-kf-reveal>
             <div>
                 <h2 class="text-2xl font-bold tracking-tight">Pilihan kost</h2>
                 <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" x-text="filtered.length + ' properti ditemukan'"></p>
@@ -140,10 +141,11 @@
             <button type="button" x-cloak x-show="search || type !== 'all' || maxPrice < priceCeiling" @click="resetFilter()" class="text-sm font-semibold text-teal-700 hover:underline dark:text-teal-300">Hapus filter</button>
         </div>
 
-        <div class="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3" data-kf-stagger>
             <template x-for="prop in filtered" :key="prop.id">
                 <article
                     tabindex="0"
+                    data-kf-reveal
                     @click="selectedProperty = prop"
                     @keydown.enter="selectedProperty = prop"
                     class="group flex cursor-pointer flex-col overflow-hidden rounded-3xl bg-white ring-1 ring-slate-900/5 transition-shadow hover:shadow-xl hover:shadow-slate-900/10 focus-visible:outline-2 focus-visible:outline-teal-500 dark:bg-slate-900 dark:ring-white/10"

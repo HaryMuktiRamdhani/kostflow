@@ -30,7 +30,7 @@
 <div x-data="kfSimpleExplore()" class="min-h-screen">
     <x-customer-navbar />
 
-    <main class="mx-auto max-w-6xl space-y-8 px-4 pb-20 pt-28 sm:px-6 sm:pt-32">
+    <main data-kf-reveal class="mx-auto max-w-6xl space-y-8 px-4 pb-20 pt-28 sm:px-6 sm:pt-32">
         <div class="text-center">
             <span class="inline-flex rounded-full border border-teal-500/25 bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700 dark:bg-teal-500/10 dark:text-teal-300">
                 {{ $totalProperties }} properti · {{ $totalAvailable }} kamar tersedia

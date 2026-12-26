@@ -34,7 +34,7 @@
 >
     <x-customer-navbar />
 
-    <main class="mx-auto max-w-6xl px-4 pb-8 pt-24 sm:px-6 sm:pt-28">
+    <main data-kf-reveal class="mx-auto max-w-6xl px-4 pb-8 pt-24 sm:px-6 sm:pt-28">
         @if (session('error') || session('success'))
             <div class="mb-6 rounded-xl border px-4 py-3 text-sm font-medium {{ session('error') ? 'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-200' : 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-200' }}">
                 {{ session('error') ?? session('success') }}

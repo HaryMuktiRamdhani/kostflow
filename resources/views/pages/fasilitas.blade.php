@@ -30,7 +30,7 @@
 <div x-data="kfFacilitiesPage(@js($rooms))" class="min-h-screen">
     <x-customer-navbar />
 
-    <main class="mx-auto max-w-6xl space-y-6 px-4 pb-20 pt-28 sm:px-6 sm:pt-32">
+    <main data-kf-reveal class="mx-auto max-w-6xl space-y-6 px-4 pb-20 pt-28 sm:px-6 sm:pt-32">
         <div class="text-center">
             <h1 class="text-3xl font-extrabold tracking-tight sm:text-4xl">Cari kamar berdasarkan fasilitas</h1>
             <p class="mx-auto mt-2 max-w-xl text-sm text-zinc-600 dark:text-zinc-400">

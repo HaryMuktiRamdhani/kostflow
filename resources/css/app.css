@@ -230,3 +230,64 @@ body:has(.kf-nav)::before {
     .kf-nav *, .kf-nav *::before, .kf-nav *::after { animation: none !important; transition: none !important; }
     .kf-item:active { transform: none; }
 }
+
+/* ===== Global Smooth Scroll, Parallax & Reveal ===== */
+html {
+    scroll-behavior: smooth;
+}
+
+.kf-scroll-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background: #14b8a6;
+    transform-origin: left center;
+    transform: scaleX(0);
+    pointer-events: none;
+    z-index: 90;
+    will-change: transform;
+}
+
+[data-kf-reveal] {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0) scale(0.985);
+    transition:
+        opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1) var(--kf-delay, 0ms),
+        transform 0.75s cubic-bezier(0.22, 1, 0.36, 1) var(--kf-delay, 0ms);
+    will-change: opacity, transform;
+}
+
+[data-kf-reveal].is-visible {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+}
+
+.kf-parallax {
+    will-change: transform;
+    transform: translate3d(0, var(--kf-py, 0px), 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    .kf-scroll-progress {
+        display: none;
+    }
+
+    [data-kf-reveal],
+    [data-kf-reveal].is-visible {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+    }
+
+    .kf-parallax,
+    [data-kf-parallax] {
+        transform: none !important;
+        will-change: auto !important;
+    }
+}

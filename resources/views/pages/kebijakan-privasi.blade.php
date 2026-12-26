@@ -38,7 +38,7 @@
 <div x-data="kfLegalPage()" class="min-h-screen overflow-x-clip">
     <x-customer-navbar />
 
-    <main class="mx-auto max-w-4xl px-4 pb-12 pt-28 sm:px-6 sm:pt-32">
+    <main data-kf-reveal class="mx-auto max-w-4xl px-4 pb-12 pt-28 sm:px-6 sm:pt-32">
         <div class="text-center">
             <span class="inline-flex rounded-full border border-teal-500/25 bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700 dark:bg-teal-500/10 dark:text-teal-300">
                 Dokumen Hukum
