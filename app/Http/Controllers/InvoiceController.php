@@ -6,6 +6,7 @@ use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\User;
 use App\Notifications\PaymentStatusNotification;
+use App\Services\ImageCompressor;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
@@ -54,7 +55,7 @@ class InvoiceController extends Controller
     /**
      * Upload bukti transfer manual oleh penyewa (mendukung upload ulang jika ditolak / revisi sebelum diverifikasi).
      */
-    public function uploadProof(Request $request, Invoice $invoice): RedirectResponse
+    public function uploadProof(Request $request, Invoice $invoice, ImageCompressor $compressor): RedirectResponse
     {
         $user = $request->user();
         abort_unless($invoice->lease->tenant_id === $user->id, 403);
@@ -88,7 +89,7 @@ class InvoiceController extends Controller
         ]);
 
         $file = $request->file('proof_file');
-        $path = $file->store('payment-proofs/'.$invoice->organization_id, 'local');
+        $path = $compressor->storeProof($file, 'payment-proofs/'.$invoice->organization_id);
 
         $payment = DB::transaction(function () use ($invoice, $validated, $file, $path, $user) {
             $lockedInvoice = Invoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();

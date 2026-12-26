@@ -42,8 +42,13 @@
     {{-- Hero --}}
     @php
         $slides = collect([1, 2, 3])
-            ->map(fn ($n) => "images/hero/hero-{$n}.jpg")
-            ->filter(fn ($path) => file_exists(public_path($path)))
+            ->map(function ($n) {
+                $webp = "images/hero/hero-{$n}.webp";
+                $jpg = "images/hero/hero-{$n}.jpg";
+
+                return file_exists(public_path($webp)) ? $webp : (file_exists(public_path($jpg)) ? $jpg : null);
+            })
+            ->filter()
             ->values();
     @endphp
     <section
@@ -62,6 +67,9 @@
                 src="{{ asset($path) }}"
                 alt=""
                 data-kf-parallax="0.18"
+                loading="{{ $i === 0 ? 'eager' : 'lazy' }}"
+                decoding="async"
+                @if ($i === 0) fetchpriority="high" @endif
                 class="absolute inset-0 -z-20 h-full w-full object-cover transition-opacity duration-1000 motion-reduce:transition-none {{ $i ? 'opacity-0' : '' }}"
                 :class="slide === {{ $i }} ? 'opacity-100' : 'opacity-0'"
             >
@@ -152,7 +160,7 @@
                 >
                     <div class="relative aspect-[4/3] bg-slate-200 dark:bg-slate-800">
                         <template x-if="prop.image">
-                            <img :src="prop.image" :alt="'Foto ' + prop.name" loading="lazy" class="h-full w-full object-cover">
+                            <img :src="prop.image" :alt="'Foto ' + prop.name" loading="lazy" decoding="async" class="h-full w-full object-cover">
                         </template>
                         <template x-if="!prop.image">
                             <p class="flex h-full items-center justify-center text-sm font-medium text-slate-500">Foto belum tersedia</p>

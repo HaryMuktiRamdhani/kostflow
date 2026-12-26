@@ -49,6 +49,7 @@
                             <img
                                 :src="images[activeIndex]"
                                 alt="Foto Kamar {{ $room->room_number }}"
+                                decoding="async"
                                 @click="lightboxOpen = true"
                                 class="h-full w-full cursor-zoom-in object-cover transition duration-300"
                             >
@@ -71,7 +72,7 @@
                                     :class="activeIndex === idx ? 'ring-2 ring-teal-500 opacity-100' : 'opacity-60 hover:opacity-100'"
                                     class="h-16 w-24 shrink-0 overflow-hidden rounded-lg transition"
                                 >
-                                    <img :src="img" class="h-full w-full object-cover" alt="">
+                                    <img :src="img" loading="lazy" decoding="async" class="h-full w-full object-cover" alt="">
                                 </button>
                             </template>
                         </div>
@@ -286,7 +287,7 @@
         @click="lightboxOpen = false"
         class="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
     >
-        <img :src="images[activeIndex]" class="max-h-[90vh] max-w-[90vw] rounded-xl object-contain" alt="">
+        <img :src="images[activeIndex]" loading="lazy" decoding="async" class="max-h-[90vh] max-w-[90vw] rounded-xl object-contain" alt="">
     </div>
 </div>
 

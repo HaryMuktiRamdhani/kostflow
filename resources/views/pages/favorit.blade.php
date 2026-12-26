@@ -54,7 +54,7 @@
                     <div>
                         <div class="relative aspect-video bg-linear-to-br from-teal-700/80 via-zinc-900 to-zinc-950">
                             <template x-if="room.image">
-                                <img :src="room.image" class="h-full w-full object-cover" :alt="room.property_name">
+                                <img :src="room.image" loading="lazy" decoding="async" class="h-full w-full object-cover" :alt="room.property_name">
                             </template>
                             <button
                                 type="button"

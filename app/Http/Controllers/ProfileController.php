@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\ImageCompressor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -36,7 +37,7 @@ class ProfileController extends Controller
         ]);
     }
 
-    public function updateProfile(Request $request): RedirectResponse
+    public function updateProfile(Request $request, ImageCompressor $compressor): RedirectResponse
     {
         $user = $request->user();
 
@@ -59,7 +60,7 @@ class ProfileController extends Controller
             if ($avatarPath && Storage::disk('local')->exists($avatarPath)) {
                 Storage::disk('local')->delete($avatarPath);
             }
-            $avatarPath = $request->file('avatar')->store('avatars', 'local');
+            $avatarPath = $compressor->storeAvatar($request->file('avatar'));
         }
 
         $user->forceFill([
