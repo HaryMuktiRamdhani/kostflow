@@ -68,8 +68,12 @@ select:focus[data-flux-control] {
 /* ===== Navbar customer: liquid glass ===== */
 [x-cloak] { display: none !important; }
 
+html.kf-theme-animating *,
+html.kf-theme-animating *::before,
+html.kf-theme-animating *::after { transition: none !important; }
+
 ::view-transition-old(root),
-::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: none !important; mix-blend-mode: normal !important; }
 html.kf-theme-to-dark::view-transition-old(root) { z-index: 1; }
 html.kf-theme-to-dark::view-transition-new(root) { z-index: 9999; }
 html.kf-theme-to-light::view-transition-old(root) { z-index: 9999; }

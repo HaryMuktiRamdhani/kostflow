@@ -38,10 +38,11 @@ window.kfToggleTheme = function (event) {
     );
 
     root.classList.remove('kf-theme-to-dark', 'kf-theme-to-light');
-    root.classList.add(transitionClass);
+    root.classList.add('kf-theme-animating', transitionClass);
 
     const transition = document.startViewTransition(() => {
         applyTheme();
+        void root.offsetHeight;
     });
 
     transition.ready
@@ -55,6 +56,7 @@ window.kfToggleTheme = function (event) {
                 {
                     duration: 520,
                     easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                    fill: 'forwards',
                     pseudoElement: nextDark
                         ? '::view-transition-new(root)'
                         : '::view-transition-old(root)',
@@ -64,7 +66,7 @@ window.kfToggleTheme = function (event) {
         .catch(() => {});
 
     transition.finished.finally(() => {
-        root.classList.remove('kf-theme-to-dark', 'kf-theme-to-light');
+        root.classList.remove('kf-theme-animating', 'kf-theme-to-dark', 'kf-theme-to-light');
     });
 
     return nextDark;
