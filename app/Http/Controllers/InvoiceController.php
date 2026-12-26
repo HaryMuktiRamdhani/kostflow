@@ -185,10 +185,12 @@ class InvoiceController extends Controller
     }
 
     /**
-     * Simulasi pembayaran sandbox yang idempotent (anti double payment).
+     * Simulasi pembayaran sandbox (hanya aktif di environment local).
      */
     public function simulatePay(Request $request, Invoice $invoice): RedirectResponse
     {
+        abort_unless(app()->environment('local'), 404);
+
         $user = $request->user();
         abort_unless($invoice->lease->tenant_id === $user->id, 403);
 

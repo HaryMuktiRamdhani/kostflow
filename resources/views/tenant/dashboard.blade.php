@@ -353,7 +353,7 @@
             </div>
 
             {{-- Tab --}}
-            <div class="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-zinc-100 p-1 text-xs font-semibold dark:bg-white/5">
+            <div class="mb-4 grid @env('local') grid-cols-2 @else grid-cols-1 @endenv gap-1 rounded-xl bg-zinc-100 p-1 text-xs font-semibold dark:bg-white/5">
                 <button
                     type="button"
                     @click="payTab = 'manual'"
@@ -362,14 +362,16 @@
                 >
                     Upload Bukti Transfer
                 </button>
-                <button
-                    type="button"
-                    @click="payTab = 'sandbox'"
-                    :class="payTab === 'sandbox' ? 'bg-white text-zinc-900 shadow-sm dark:bg-teal-500 dark:text-zinc-950' : 'text-zinc-500 dark:text-zinc-400'"
-                    class="rounded-lg py-2 transition"
-                >
-                    Simulasi Sandbox
-                </button>
+                @env('local')
+                    <button
+                        type="button"
+                        @click="payTab = 'sandbox'"
+                        :class="payTab === 'sandbox' ? 'bg-white text-zinc-900 shadow-sm dark:bg-teal-500 dark:text-zinc-950' : 'text-zinc-500 dark:text-zinc-400'"
+                        class="rounded-lg py-2 transition"
+                    >
+                        Simulasi Sandbox
+                    </button>
+                @endenv
             </div>
 
             {{-- Tab 1: Upload Bukti Manual --}}
@@ -438,29 +440,31 @@
                 </button>
             </form>
 
-            {{-- Tab 2: Simulasi Sandbox --}}
-            <form x-show="payTab === 'sandbox'" :action="payModal?.sandboxUrl" method="POST" class="space-y-2.5">
-                @csrf
-                <div class="mb-2 rounded-xl bg-zinc-50 p-3 text-center dark:bg-white/5">
-                    <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Total Pembayaran (Sandbox)</p>
-                    <p class="mt-0.5 text-2xl font-extrabold tabular-nums text-teal-600 dark:text-teal-400" x-text="'Rp ' + formatRp(payModal?.total || 0)"></p>
-                </div>
-                <label class="flex cursor-pointer items-center justify-between rounded-xl border border-zinc-200 p-3 transition hover:border-teal-500 dark:border-white/10">
-                    <span class="text-sm font-semibold">QRIS Instan</span>
-                    <input type="radio" name="method" value="qris" checked class="accent-teal-600">
-                </label>
-                <label class="flex cursor-pointer items-center justify-between rounded-xl border border-zinc-200 p-3 transition hover:border-teal-500 dark:border-white/10">
-                    <span class="text-sm font-semibold">Virtual Account</span>
-                    <input type="radio" name="method" value="va" class="accent-teal-600">
-                </label>
-                <label class="flex cursor-pointer items-center justify-between rounded-xl border border-zinc-200 p-3 transition hover:border-teal-500 dark:border-white/10">
-                    <span class="text-sm font-semibold">Transfer Bank</span>
-                    <input type="radio" name="method" value="transfer" class="accent-teal-600">
-                </label>
-                <button type="submit" class="mt-2 w-full rounded-xl bg-teal-600 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-700">
-                    Konfirmasi Bayar (Simulasi)
-                </button>
-            </form>
+            @env('local')
+                {{-- Tab 2: Simulasi Sandbox --}}
+                <form x-show="payTab === 'sandbox'" :action="payModal?.sandboxUrl" method="POST" class="space-y-2.5">
+                    @csrf
+                    <div class="mb-2 rounded-xl bg-zinc-50 p-3 text-center dark:bg-white/5">
+                        <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Total Pembayaran (Sandbox)</p>
+                        <p class="mt-0.5 text-2xl font-extrabold tabular-nums text-teal-600 dark:text-teal-400" x-text="'Rp ' + formatRp(payModal?.total || 0)"></p>
+                    </div>
+                    <label class="flex cursor-pointer items-center justify-between rounded-xl border border-zinc-200 p-3 transition hover:border-teal-500 dark:border-white/10">
+                        <span class="text-sm font-semibold">QRIS Instan</span>
+                        <input type="radio" name="method" value="qris" checked class="accent-teal-600">
+                    </label>
+                    <label class="flex cursor-pointer items-center justify-between rounded-xl border border-zinc-200 p-3 transition hover:border-teal-500 dark:border-white/10">
+                        <span class="text-sm font-semibold">Virtual Account</span>
+                        <input type="radio" name="method" value="va" class="accent-teal-600">
+                    </label>
+                    <label class="flex cursor-pointer items-center justify-between rounded-xl border border-zinc-200 p-3 transition hover:border-teal-500 dark:border-white/10">
+                        <span class="text-sm font-semibold">Transfer Bank</span>
+                        <input type="radio" name="method" value="transfer" class="accent-teal-600">
+                    </label>
+                    <button type="submit" class="mt-2 w-full rounded-xl bg-teal-600 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-700">
+                        Konfirmasi Bayar (Simulasi)
+                    </button>
+                </form>
+            @endenv
         </div>
     </div>
 

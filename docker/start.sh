@@ -10,7 +10,7 @@ fi
 
 php artisan package:discover --ansi
 php artisan migrate --force
-php artisan db:seed --force || true
+php artisan db:seed --class=RoleSeeder --force
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache

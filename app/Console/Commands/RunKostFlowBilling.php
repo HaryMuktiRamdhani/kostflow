@@ -18,6 +18,7 @@ class RunKostFlowBilling extends Command
     public function handle(): int
     {
         $now = now('Asia/Jakarta');
+        $today = $now->toDateString();
         $month = $now->month;
         $year = $now->year;
         $dailyLateFee = max(0, (int) $this->option('late-fee'));
@@ -26,8 +27,11 @@ class RunKostFlowBilling extends Command
         $overdueCount = 0;
         $expiredCount = 0;
 
-        // 1. Auto-generate invoice bulanan untuk kontrak aktif
-        $activeLeases = Lease::with('room')->where('status', 'active')->get();
+        // 1. Auto-generate invoice bulanan untuk kontrak aktif yang sudah dimulai
+        $activeLeases = Lease::with('room')
+            ->where('status', 'active')
+            ->whereDate('start_date', '<=', $today)
+            ->get();
 
         foreach ($activeLeases as $lease) {
             $exists = Invoice::where('lease_id', $lease->id)
@@ -61,9 +65,11 @@ class RunKostFlowBilling extends Command
             $generatedCount++;
         }
 
-        // 2. Tandai invoice terlambat & hitung denda harian
-        $lateInvoices = Invoice::whereIn('status', ['unpaid', 'overdue'])
-            ->whereDate('due_date', '<', $now->toDateString())
+        // 2. Tandai invoice terlambat & hitung denda harian (lewati kontrak yang belum mulai)
+        $lateInvoices = Invoice::with('lease')
+            ->whereIn('status', ['unpaid', 'overdue'])
+            ->whereDate('due_date', '<', $today)
+            ->whereHas('lease', fn ($q) => $q->whereDate('start_date', '<=', $today))
             ->get();
 
         foreach ($lateInvoices as $invoice) {
@@ -80,28 +86,49 @@ class RunKostFlowBilling extends Command
             $overdueCount++;
         }
 
-        // 3. Auto-expire booking pending yang melewati batas waktu
+        // 3. Auto-expire booking pending yang melewati batas waktu (kecuali sudah ada bukti transfer pending_verification)
         $expiredLeases = Lease::with(['room.property', 'tenant'])
             ->where('status', 'pending')
             ->whereNotNull('booking_expires_at')
             ->where('booking_expires_at', '<', $now)
+            ->whereDoesntHave('invoices', fn ($q) => $q->where('status', 'pending_verification'))
             ->get();
 
         foreach ($expiredLeases as $lease) {
-            DB::transaction(function () use ($lease) {
-                $lease->update([
+            $wasExpired = DB::transaction(function () use ($lease) {
+                $lockedLease = Lease::with('room')
+                    ->whereKey($lease->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $lockedLease || $lockedLease->status !== 'pending') {
+                    return false;
+                }
+
+                // Cek ulang di dalam transaksi untuk mencegah race condition saat penyewa baru upload bukti
+                if ($lockedLease->invoices()->where('status', 'pending_verification')->exists()) {
+                    return false;
+                }
+
+                $lockedLease->update([
                     'status' => 'cancelled',
                     'booking_expires_at' => null,
                 ]);
 
-                $lease->invoices()
-                    ->whereIn('status', ['unpaid', 'overdue', 'pending_verification'])
+                $lockedLease->invoices()
+                    ->whereIn('status', ['unpaid', 'overdue'])
                     ->update(['status' => 'cancelled']);
 
-                if ($lease->room && $lease->room->status === 'booked') {
-                    $lease->room->update(['status' => 'available']);
+                if ($lockedLease->room && $lockedLease->room->status === 'booked') {
+                    $lockedLease->room->update(['status' => 'available']);
                 }
+
+                return true;
             });
+
+            if (! $wasExpired) {
+                continue;
+            }
 
             try {
                 $lease->tenant?->notify(new BookingStatusNotification('tenant_booking_expired', $lease));

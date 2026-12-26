@@ -120,7 +120,7 @@ class InvoicesTable
                     ->color('success')
                     ->visible(fn (Invoice $record) => $record->status === 'pending_verification')
                     ->modalHeading(fn (Invoice $record) => 'Setujui Pembayaran '.$record->invoice_number)
-                    ->modalDescription(fn (Invoice $record) => 'Pastikan mutasi rekening sebesar Rp '.number_format($record->total_amount, 0, ',', '.').' benar-benar sudah masuk. Tindakan ini akan menandai invoice sebagai LUNAS dan mengirim email ke penyewa.')
+                    ->modalDescription(fn (Invoice $record) => 'Pastikan mutasi rekening sebesar Rp '.number_format($record->total_amount, 0, ',', '.').' benar-benar sudah masuk. Tindakan ini akan menandai invoice sebagai LUNAS, mengaktifkan sewa jika masih pending, dan mengirim email ke penyewa.')
                     ->modalSubmitActionLabel('Ya, Setujui & Tandai Lunas')
                     ->form([
                         Textarea::make('admin_note')
@@ -139,7 +139,10 @@ class InvoicesTable
                     ])
                     ->action(function (Invoice $record, array $data): void {
                         $payment = DB::transaction(function () use ($record, $data) {
-                            $locked = Invoice::whereKey($record->id)->lockForUpdate()->firstOrFail();
+                            $locked = Invoice::with('lease.room')
+                                ->whereKey($record->id)
+                                ->lockForUpdate()
+                                ->firstOrFail();
 
                             $targetPayment = $locked->payments()
                                 ->where('status', 'pending')
@@ -166,6 +169,20 @@ class InvoicesTable
                                 'status' => 'paid',
                                 'paid_at' => now(),
                             ]);
+
+                            // Otomatis aktifkan sewa & ubah status kamar jika masih pending booking
+                            if ($locked->lease && $locked->lease->status === 'pending') {
+                                $locked->lease->update([
+                                    'status' => 'active',
+                                    'booking_expires_at' => null,
+                                ]);
+
+                                if ($locked->lease->room) {
+                                    $locked->lease->room->update([
+                                        'status' => 'occupied',
+                                    ]);
+                                }
+                            }
 
                             return $targetPayment;
                         });
@@ -195,7 +212,7 @@ class InvoicesTable
 
                         Notification::make()
                             ->title('Pembayaran berhasil disetujui!')
-                            ->body("Invoice {$record->invoice_number} sekarang berstatus Lunas dan catatan tersimpan.")
+                            ->body("Invoice {$record->invoice_number} sekarang berstatus Lunas dan kontrak sewa sudah aktif.")
                             ->success()
                             ->send();
                     }),
