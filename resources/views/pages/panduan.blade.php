@@ -76,26 +76,7 @@
         return {
             isDark: document.documentElement.classList.contains('dark'),
             toggleTheme(event) {
-                const nextDark = !this.isDark;
-                const apply = () => {
-                    this.isDark = nextDark;
-                    document.documentElement.classList.toggle('dark', nextDark);
-                    localStorage.setItem('kostflow-theme', nextDark ? 'dark' : 'light');
-                };
-                if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                    apply();
-                    return;
-                }
-                const x = event?.clientX ?? window.innerWidth / 2;
-                const y = event?.clientY ?? 32;
-                const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-                const transition = document.startViewTransition(apply);
-                transition.ready.then(() => {
-                    document.documentElement.animate(
-                        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`] },
-                        { duration: 520, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' }
-                    );
-                });
+                this.isDark = window.kfToggleTheme(event);
             }
         };
     }
