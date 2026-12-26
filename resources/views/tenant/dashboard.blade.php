@@ -47,6 +47,7 @@
         }
         .db-ring { transition: stroke-dashoffset 1.4s cubic-bezier(0.22, 1, 0.36, 1); }
         .db-slider { width: calc((100% - 0.5rem) / 3); transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1); }
+        .apexcharts-canvas, .apexcharts-canvas svg { max-width: 100%; }
         @media (prefers-reduced-motion: reduce) { .db-card, .db-ring, .db-slider { transition: none; } }
     </style>
 </head>
@@ -55,7 +56,7 @@
 <div
     x-data="tenantDashboard()"
     @keydown.escape.window="ticketModal = false; payModal = null; cancelModal = false"
-    class="min-h-screen"
+    class="min-h-screen overflow-x-clip"
 >
     <x-customer-navbar />
 
@@ -109,7 +110,7 @@
                 'cancelled' => ['Dibatalkan', '', 'bg-slate-500/15 text-slate-600 dark:text-slate-400'],
             ];
             $payCall = fn ($inv) => "openPayModal('" . route('invoices.upload-proof', $inv) . "', '" . route('invoices.pay', $inv) . "', '" . e($inv->invoice_number) . "', " . (int) $inv->total_amount . ')';
-            $card = 'db-card rounded-3xl bg-white p-6 ring-1 ring-slate-900/5 dark:bg-slate-900/80 dark:ring-white/10';
+            $card = 'db-card min-w-0 overflow-hidden rounded-3xl bg-white p-5 ring-1 ring-slate-900/5 sm:p-6 dark:bg-slate-900/80 dark:ring-white/10';
         @endphp
         <script>window.kfDash = @js($dash);</script>
 
@@ -156,20 +157,22 @@
                     @endforeach
                 </nav>
 
-                <div x-show="tab === 'ringkasan'" x-transition:enter="transition duration-500 ease-out" x-transition:enter-start="opacity-0 translate-y-3" class="grid gap-4 lg:grid-cols-12">
+                <div x-show="tab === 'ringkasan'" x-transition:enter="transition duration-500 ease-out" x-transition:enter-start="opacity-0 translate-y-3" class="grid min-w-0 gap-4 lg:grid-cols-12">
                     {{-- Grafik utama --}}
                     <section class="kf-rise {{ $card }} lg:col-span-8" style="--d: 60ms">
-                        <div class="flex flex-wrap items-start justify-between gap-3">
-                            <div>
+                        <div class="flex flex-wrap items-start justify-between gap-2 sm:gap-3">
+                            <div class="min-w-0">
                                 <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Total dibayar di kontrak ini</p>
-                                <p class="mt-1 text-4xl font-bold tracking-tight tabular-nums" data-count="{{ (int) $paidTotal }}" data-rp>{{ $rp($paidTotal) }}</p>
+                                <p class="mt-1 text-3xl font-bold tracking-tight tabular-nums sm:text-4xl" data-count="{{ (int) $paidTotal }}" data-rp>{{ $rp($paidTotal) }}</p>
                             </div>
-                            <div class="flex gap-4 text-xs font-semibold text-slate-500">
+                            <div class="flex flex-wrap gap-3 text-xs font-semibold text-slate-500 sm:gap-4">
                                 <span class="flex items-center gap-1.5"><i class="h-2 w-2 rounded-full bg-indigo-400"></i>Ditagih</span>
                                 <span class="flex items-center gap-1.5"><i class="h-2 w-2 rounded-full bg-teal-400"></i>Dibayar</span>
                             </div>
                         </div>
-                        <div x-ref="area" class="mt-2 h-72"></div>
+                        <div class="mt-2 w-full min-w-0 max-w-full overflow-x-auto">
+                            <div x-ref="area" class="h-72 min-w-[280px] w-full"></div>
+                        </div>
                     </section>
 
                     {{-- Status tagihan + cincin --}}
@@ -198,18 +201,18 @@
                     {{-- Komposisi --}}
                     <section class="kf-rise {{ $card }} lg:col-span-4" style="--d: 180ms">
                         <h2 class="text-lg font-bold">Komposisi tagihan</h2>
-                        @if ($billedTotal > 0)<div x-ref="donut" class="mt-3"></div>@else<p class="mt-6 text-sm text-slate-500">Belum ada tagihan.</p>@endif
+                        @if ($billedTotal > 0)<div x-ref="donut" class="mt-3 w-full min-w-0 max-w-full"></div>@else<p class="mt-6 text-sm text-slate-500">Belum ada tagihan.</p>@endif
                     </section>
 
                     {{-- Laporan per kategori --}}
                     <section class="kf-rise {{ $card }} lg:col-span-4" style="--d: 240ms">
                         <h2 class="text-lg font-bold">Laporan per kategori</h2>
                         <p class="text-sm text-slate-500">{{ $openTickets }} aktif, {{ $doneTickets }} selesai</p>
-                        @if ($tickets->isNotEmpty())<div x-ref="cats"></div>@else<p class="mt-6 text-sm text-slate-500">Belum ada laporan.</p>@endif
+                        @if ($tickets->isNotEmpty())<div x-ref="cats" class="w-full min-w-0 max-w-full"></div>@else<p class="mt-6 text-sm text-slate-500">Belum ada laporan.</p>@endif
                     </section>
 
                     {{-- Masa sewa --}}
-                    <section class="kf-rise db-card relative overflow-hidden rounded-3xl bg-linear-to-br from-teal-600 via-teal-800 to-indigo-950 p-6 text-white lg:col-span-4" style="--d: 300ms">
+                    <section class="kf-rise db-card relative min-w-0 overflow-hidden rounded-3xl bg-linear-to-br from-teal-600 via-teal-800 to-indigo-950 p-5 text-white sm:p-6 lg:col-span-4" style="--d: 300ms">
                         <span class="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">{{ $activeLease->status === 'active' ? 'Sewa aktif' : 'Menunggu persetujuan' }}</span>
                         <p class="mt-5 text-5xl font-bold tabular-nums" data-count="{{ $stayDays }}">{{ $stayDays }}</p>
                         <p class="text-sm text-white/70">hari sejak sewa dimulai</p>
@@ -242,10 +245,10 @@
                     </section>
                 </div>
 
-                <div x-show="tab === 'tagihan'" x-cloak x-transition:enter="transition duration-500 ease-out" x-transition:enter-start="opacity-0 translate-y-3">
+                <div x-show="tab === 'tagihan'" x-cloak x-transition:enter="transition duration-500 ease-out" x-transition:enter-start="opacity-0 translate-y-3" class="min-w-0">
                     {{-- Tagihan --}}
                     <section class="kf-rise {{ $card }}" style="--d: 480ms">
-                        <div class="flex items-center justify-between">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
                             <h2 class="text-lg font-bold tracking-tight">Tagihan sewa</h2>
                             @if (Route::has('tenant.invoices'))<a href="{{ route('tenant.invoices') }}" class="text-sm font-semibold text-teal-600">Lihat semua</a>@endif
                         </div>
@@ -264,17 +267,17 @@
                                     [$label, , $tone] = $statusMap[$inv->status] ?? $statusMap['unpaid'];
                                 @endphp
                                 <div x-data="{ open: {{ $rejected ? 'true' : 'false' }} }" x-show="invFilter === 'all' || invFilter === '{{ $group }}'">
-                                    <button type="button" @click="open = !open" :aria-expanded="open.toString()" class="flex w-full items-center justify-between gap-3 py-4 text-left">
-                                        <span>
-                                            <span class="block text-sm font-semibold">{{ \Carbon\Carbon::create($inv->period_year, $inv->period_month, 1)->locale('id')->translatedFormat('F Y') }}</span>
+                                    <button type="button" @click="open = !open" :aria-expanded="open.toString()" class="flex w-full min-w-0 items-center justify-between gap-3 py-4 text-left">
+                                        <span class="min-w-0">
+                                            <span class="block truncate text-sm font-semibold">{{ \Carbon\Carbon::create($inv->period_year, $inv->period_month, 1)->locale('id')->translatedFormat('F Y') }}</span>
                                             <span class="mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $tone }}">{{ $label }}</span>
                                         </span>
-                                        <span class="flex items-center gap-3">
-                                            <span class="font-bold tabular-nums">{{ $rp($inv->total_amount) }}</span>
+                                        <span class="flex shrink-0 items-center gap-2 sm:gap-3">
+                                            <span class="text-sm font-bold tabular-nums sm:text-base">{{ $rp($inv->total_amount) }}</span>
                                             <span class="text-slate-400 transition-transform" :class="open && 'rotate-90'">&rsaquo;</span>
                                         </span>
                                     </button>
-                                    <div x-show="open" x-cloak x-transition class="pb-4 text-sm">
+                                    <div x-show="open" x-cloak x-transition class="break-words pb-4 text-sm">
                                         <p class="text-slate-500">{{ $inv->invoice_number }}, jatuh tempo {{ $inv->due_date->format('d M Y') }}</p>
                                         @if ($inv->utility_amount > 0)<p class="text-slate-500">Utilitas {{ $rp($inv->utility_amount) }}</p>@endif
                                         @if ($inv->late_fee > 0)<p class="text-slate-500">Denda {{ $rp($inv->late_fee) }}</p>@endif
@@ -297,10 +300,10 @@
                     </section>
                 </div>
 
-                <div x-show="tab === 'laporan'" x-cloak x-transition:enter="transition duration-500 ease-out" x-transition:enter-start="opacity-0 translate-y-3">
+                <div x-show="tab === 'laporan'" x-cloak x-transition:enter="transition duration-500 ease-out" x-transition:enter-start="opacity-0 translate-y-3" class="min-w-0">
                     {{-- Laporan --}}
                     <section class="kf-rise {{ $card }}" style="--d: 540ms">
-                        <div class="flex items-center justify-between">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
                             <h2 class="text-lg font-bold tracking-tight">Laporan kerusakan</h2>
                             @if (Route::has('tenant.tickets'))<a href="{{ route('tenant.tickets') }}" class="text-sm font-semibold text-teal-600">Lihat semua</a>@endif
                         </div>
@@ -310,7 +313,7 @@
                                     $step = match ($ticket->status) { 'resolved', 'closed' => 3, 'in_progress' => 2, default => 1 };
                                     $priority = ['low' => 'Rendah', 'medium' => 'Sedang', 'urgent' => 'Darurat'][$ticket->priority] ?? $ticket->priority;
                                 @endphp
-                                <article class="rounded-2xl bg-slate-50 p-4 dark:bg-white/5">
+                                <article class="min-w-0 break-words rounded-2xl bg-slate-50 p-4 dark:bg-white/5">
                                     <h3 class="text-sm font-semibold">{{ $ticket->title }}</h3>
                                     <p class="mt-1 line-clamp-2 text-sm text-slate-500 dark:text-slate-400">{{ $ticket->description }}</p>
                                     <div class="mt-3 grid grid-cols-3 gap-1.5 text-xs">
@@ -606,8 +609,8 @@
                     markers: { size: 4, strokeWidth: 0, hover: { size: 7 } },
                     dataLabels: { enabled: false },
                     legend: { show: false },
-                    grid: { borderColor: 'rgba(148,163,184,0.15)', strokeDashArray: 4 },
-                    xaxis: { categories: d.months, axisBorder: { show: false }, axisTicks: { show: false } },
+                    grid: { borderColor: 'rgba(148,163,184,0.15)', strokeDashArray: 4, padding: { left: 4, right: 16 } },
+                    xaxis: { categories: d.months, axisBorder: { show: false }, axisTicks: { show: false }, labels: { hideOverlappingLabels: true, trim: true } },
                     yaxis: { min: 0, labels: { formatter: (v) => (v / 1000000).toFixed(1).replace('.', ',') + ' jt' } },
                     tooltip: { shared: true, intersect: false, y: { formatter: money } },
                 });
