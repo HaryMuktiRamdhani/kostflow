@@ -186,6 +186,8 @@
         </div>
     </main>
 
+    <x-customer-footer />
+
     {{-- Modal Buat Laporan Kerusakan --}}
     @if ($activeLease && $activeLease->status === 'active')
         <div

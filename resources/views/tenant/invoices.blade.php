@@ -266,6 +266,8 @@
         @endif
     </main>
 
+    <x-customer-footer />
+
     {{-- Modal Pembayaran / Upload Bukti --}}
     <div
         x-show="payModal !== null"

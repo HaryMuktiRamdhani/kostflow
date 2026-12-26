@@ -185,6 +185,8 @@
         </div>
     </main>
 
+    <x-customer-footer />
+
     {{-- Slide-Over Detail Properti & Daftar Kamar --}}
     <div
         x-show="selectedProperty !== null"

@@ -228,6 +228,8 @@
         @endif
     </main>
 
+    <x-customer-footer />
+
     @auth
         <div
             x-show="bookingModal"

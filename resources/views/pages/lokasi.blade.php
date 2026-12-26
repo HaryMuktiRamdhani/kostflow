@@ -91,6 +91,8 @@
             @endforelse
         </div>
     </main>
+
+    <x-customer-footer />
 </div>
 
 <script>

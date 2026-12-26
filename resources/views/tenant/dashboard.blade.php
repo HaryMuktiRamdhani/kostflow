@@ -335,6 +335,8 @@
         </div>
     </main>
 
+    <x-customer-footer />
+
     {{-- Modal Bayar / Upload Bukti Transfer --}}
     <div
         x-show="payModal !== null"

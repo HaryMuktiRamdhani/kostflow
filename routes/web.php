@@ -20,6 +20,8 @@ Route::get('/lokasi', [ExploreController::class, 'locations'])->name('locations'
 Route::get('/fasilitas', [ExploreController::class, 'facilities'])->name('facilities');
 Route::view('/panduan', 'pages.panduan')->name('guide');
 Route::view('/bantuan', 'pages.bantuan')->name('help');
+Route::view('/privasi', 'pages.kebijakan-privasi')->name('privacy');
+Route::view('/syarat-ketentuan', 'pages.syarat-ketentuan')->name('terms');
 Route::get('/rooms/{room}', [RoomController::class, 'show'])->name('rooms.show');
 Route::get('/profil/avatar/{user}', [ProfileController::class, 'avatar'])->name('profile.avatar');
 

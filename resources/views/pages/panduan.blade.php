@@ -69,6 +69,8 @@
             </div>
         </div>
     </main>
+
+    <x-customer-footer />
 </div>
 
 <script>

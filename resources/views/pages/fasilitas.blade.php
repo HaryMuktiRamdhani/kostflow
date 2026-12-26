@@ -105,6 +105,8 @@
             Tidak ada kamar dengan fasilitas tersebut.
         </div>
     </main>
+
+    <x-customer-footer />
 </div>
 
 <script>
